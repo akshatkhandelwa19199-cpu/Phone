@@ -1,475 +1,1214 @@
-name: Build TapPulse v4.3 APK
+name: Build Voxa APK
 
 on:
   push:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Unpack TapPulse v4.3 Android Project
+      - name: Generate Complete Voxa Android Project
         run: |
-          python3 - << 'PYEOF'
-          import base64, io, lzma, tarfile
+          mkdir -p app/src/main/java/com/gryxcell/voxa app/src/main/res/xml app/src/main/res/values
 
-          PAYLOAD = """
-          /Td6WFoAAATm1rRGAgAhARYAAAB0L+Wj47//eSBdABcL3ASAUDIm7h19G/PyyzPs7Pg38OrWeznBvBtWH3VunhnX8ZVi1dutW8Vt
-          rRSGQpkg6gBUZhYzjFPmRgpt8Ze2DNRZxKTp3LxFlVLaVIeQerkA12JzloMzxr1rvyPY/Nux+ySkMDoV8Y994wrWH0k0q5QOEELV
-          MhkbNMnqdtpI8Dpm8CQTRa1Sr1IpP25Az5ZqimSqIpsQEAf2O224DvuAtNU0Wzjs5kUfC+lptfQr/QXJ20ymAhTf+/xO+2ul4nfj
-          dLagGjfVsRJhHm4CGVEqhJn70FdCP8y/pYgbaiT3Dk6BXDl3YcmlGn99tm3aNku1mTzOJtkK+Ky1j59qONgvR2ApJPkfnFnpDIT3
-          /iHZPEgjw5RatuCdEBfUaHrjziFPro99ej4eX/pEHH9kL8xqPOws9DfOdeS3RViD9p5cMGFnJ+1exleE3lJYh8QKHVr8351fr43w
-          0OHUIotcXc3fI+GUVKjYMMx/u9kjzpaAeRTBWdlMPG852++Bi94xH52Jp9+VS7khEKTO4lCZtajFtbPVjAT/kFxYYyCxRnzkwGOd
-          OF9/fOQoYaY5I0px4Py1dwmE14Vcpu95qz4/+vpNM/J8IQe1Hk8N3VgOVijPJ22n3mW3H6LAwwPbFiof7cQJ0+4BKBloGBDdYYOi
-          cvzfWwImYn6SQrcJ5nnEop74MWptCDHIJw11bzHaOq3Dh2WmXJdIHwFff7Yo3Tb395qVfROeUhEBKhW/HBhkL0AGcgPNKAykuTda
-          PUuth4uMEQei7lU35G8fK09r37ZSca2gKsV2eO/ByU9GO3IrG2fRglpzd1NUU688SMFU9sITvhtXRPYTIBb2vE0AmymZtPkwMxr7
-          rhGqpFrXhWionE+Z+x+uOS80jIOdMZdxcL26TdfHW/EmhcOr/fzU0i/304AOxWk/4v5z+e4ZqwZTl3Pa1a3wKLN2/hhi48MLXCGc
-          DVXfmozk0ESadl40/n7b4I9YtGZbcJwixep6SbKiKONir2FREXoeGO2nzfJrdgSzAwvYOAzksdAz0hotJZNvcWUZZHtA1Z2bQEhO
-          6HZgBizxbmZbYeCDOk9hFMxtFADwsT0LqIIoqrb1Bkv0rq5HYPStHv0Dw4l8cntSgkjXnuTumbBF2UpPycyVHYLASIKJkMzr7F5f
-          J9HtA0Hxcq/Gwg/Czb052jZKshmYMWPq/qz9iCAgn75FfUPy7y1NKZgW2ZgUI4yetwHvQVq4DW4u+SHWHIWp7iynChGV2rlv2J0b
-          WNCTkYGcr9IXCRmRG9LrioLqTfl6A9KUGdTXfHtThSKiheo/0JULpIGwXw3gPa3sevS0yU1lOhG6AF6HKOtg8CM2Lb5KfNR3tcDu
-          GiDHE3gHZvKxjl3Z2sIdlPnGZw/qhSJVI4iqX9eoAJqeJ4NdZZpeDEgjiBG9CzVI6zeIMkZr44zpUc7y9qdQcxSWBjyP8yrpVmrj
-          PU8SlX8jGxW5bG/HiGr3LQPrGsNsq2ntm3awAkJzvscXg4kmE0lhYQ4P40pUPhTXgo3QsPLYzMW6mKIFaO/RY7o6Ia33mwzlKT4L
-          FA4HClGMqee6ghdYpwibE9dy2ARtP/Sh10FspLo1SQlzFUXx49Lz7G+L+3hkKFM0D1t1kPFyyj060mqahRO14WkkgXqiV6EiQun6
-          coLMsEL1NRlcJi0ETTOCW0d5j5mXKUk/iny3230CTuew6IGIRPOKwa52zdqN4mac4kVqerFwoDciJ1iKihajmy17zJx1oxJES3YH
-          2negn9tXsjftbCji7nCrR5cFuThywAKLnGJqS6npiIskc8LOgDyR6iRZiFndXifKjYywu4ePfEYFguR0z6giXrLE3mS33bOFbzWQ
-          bIJ5n7Up3TNFnCakQ+MpGaOYjrtg0SUGRNSoNS0sDSmWuHoDQi4jwxEx/woYWx6Uec54zR96ji+5O8u2wGF/0zdKLCkYsmGVO+7z
-          Y+7qXDdPzsIisfiCvwOodl5XY/qO5fxkWHukikamgbzc8diD+8oKZtHyziym5XK43mhCEFwGk0h2ZRnPUoy5SQ5TvhANuExrMUrG
-          fXtfWH39pVPsmqgk3QAgx9PhPaxLxWbidHnBI2xxynCOVHUN5vpL3yMn25axBXptnjDZYbnXvkSTiN/0iQDW7ivHvEtOeYrOzYrg
-          6VkXI1cvGbRRy3Licycp/ulfcgJe03AKP0KvTyydxMiOQZSw70hfGOM8DI2O2GQwRbMYVlwDL9Rb7yrjgaKygkORmiWdQRsi2DjB
-          OofQbdgRt4DhBS8gFxMpwbOXtm4YbNTg/OGpnTCJN5Pd5+tEJitrYstNG7vZ1FzyqvPwHqHSMaouca17PGPJu4lWmCUtr3ihozKN
-          J0rGepiGy2v5mJ063Uae37g6BB4d8qDro5+5CKfgFDXrVzXCo/hzebryfIfZ5IUw/zj2nfctOuEAsGRiYVJ7u+C4d+ZUw/1av7BM
-          MH0OyAa8b/gukxS1Frej5LPl40AMQWkki33QrkE/Spz7eb/KaFWPYcPAW0uDOmsAUSax4c2sXEa622F2xeX2ThwxiOAgnPf9OaaI
-          EGmDHp1MvGLvIGuuCfCpgTYNyMGiPbapSxdfM9PDa2LvijjHJfgBikFb3mVG+wm6LPjKJxnJ0gv8fOqebRkwfBs7HN8tqlKpPMx/
-          F3BWXxoWIakOGcPsHN1YnbpebmxRacfNIhjJdh19toKyGIMJu6501gWAcIsniEoCPL5Gxq9tp8/B4mmbzGnN3jS7/8aR8mZ5/qEC
-          zUFzu2WIlGcFrPjIijMHy9c/1/wsTdV3oWYBCD3OvGKY4onqw2RPfeY/INJVx/1X4i0EZuYQW//3xmzgxwrErXn2sHRZLPwOUEn8
-          UsyWN+hXD3/4Wr88ZBELd28QyAnQ3B29SG8U62iPPXTojBfalTd2PyMnf2uq2hE2cnLpL5ESd/CVqn0uEccIgjxs7UqXOQbcqW6l
-          qkIL+QZqxQXV8ONSvFrNj8zByuxvuWQewrx3XDs4DLbZB09ZOh4ChKe+XU/ZoSgLUvGsIWvjmkN/fLz56JDpGtSOHyAOk27QyC8+
-          q+SNJpAdbDRvkfa4ta5wrfpQxKpxolLBvU4ugw11hMrODgki/cwrIIAejRisvz2r0UPTtfDmScNiKTBLoc5N+2CRS6MRM1XIgMic
-          Du+wYnZ0nfy8+R/A85dEplGurJw5b3Kqes560KmOz7xzvSgTi2i3R7QrTtO09lYSPC3ho1zoQ2S9M8zjO0LlaYHRXG69MifHnmnv
-          3SBcYWJTlD4g22lSIeyPdRM4f6BXTBcSqTDygZXf2Vu9rjTF3aT7QcVntvTbxv/YcanNBS8fv9TN71e2ujfIbtmMHUsyl2bMMWom
-          mX+8fgxUd49GGeUuMmSen5N0LX+PIzqQOxbyKy13LiaJuMDDVNBI4J0F3d1OYdxYphATEy9/6l2uNzJhbWbK8rxrZE8GOlx6EJF5
-          TF/Myzbj8w/jIUrGKVhX1OS9h6dP9ZnY76oM1KTtgavpcONTyoAnfZPCGREBnnsyoKDpVlHK+otX7nTY66ZnCkHCXLP784CZypML
-          +BQPKZYa927+w+A/YvvJhqalggyfDriJ6VKW48Dsind3JSUka66wp85YkmOEe4AvYHzjqevePHT7UxFj6Gh1BDD6hqujSk/abdP3
-          hOPwhk8huBmPrdXXY8mQYpkIvMkLnsBdNxUPifIlkzvkulRMIx4DtOkGT931RRvuuTjGwApqS7RArwpDjCrWV9uRq1PDyG23t/lZ
-          PvY/1OteB0/++8udhIxtMRPrD9UgNB8T+J059Pby/aKKjKdOqESRHYnTzZ2ZqjNZ6rbbN7VeZJJgggAoPA0emuLW8usBdbC9qv9I
-          rZaZD5O4vWDrh9oRQfKcubYwca3d1PUCGexAJ+vpkJFJLBB4UQMeaWtKmEsVkKYCSSGiICzrpwH1kGFlqxu1VXKxQpp6AgpDn1RX
-          UdiCescfgmklxhAw7MRPO0WdJXHHd7WNilsruGXwOTcWa2JGd3sxxnWlMTXY35WpTfwD+7SId67OG4tl4SckpnNEQqGmbDAtIOzr
-          eUDek4667eGHBOyG06WvTGjEIVkAQvqq5UuMZkuZKkibE1QDqFF7AGKmbmMA8oOR4jDHGdasxP87HBOfW+DUtr5FDW2OMdu0nmBW
-          zFIG/5RQYWKGytIuxVtCKXnGWOeT+wWb/nDMUiqPzUd/k5hG8hH7eqXcNixD6krsVnj0xvk9BptRTn4DFa98nIYdzeIC6w8+oJC6
-          QOreHqMyX4tnwJKnzBapMxlfeLjP241jPIsF1TjoGIutX1ag6YWnANyB4C+Inxz1RWjvPOTWjmHqzyNJpkTk9H9BfRqSehe8Fl/j
-          3eGmSed1/5TT9NLmAwFrNhbH7dXbLHu/XfmnwBg8UYWDNV0/CQu+AKWcyZSTskoUarVaiL1jChAqLOROzCw4MDls508plzll4Rbw
-          fhlc0LCiSm4OfaBxWO0EFHI9CcSgpIcEfZ+n4/odH09LU6OF2rxMQ677bfmbETUVrdoXgmZgqN2iFx8WDcXCFqM5orh+e+LVGrxL
-          dscPQXQVUYeq7miXXvZdbuTPXwyu1EwISlLE/DDwpQMrQXQDHDo6FEdWN39eZIB6poapECkfBr3kQNS0ImW7RkYrXxHAOILU+IxA
-          Blccsa1VisYij+gRxCNzTHnqywSbXICAKC7M4ViJSbFjTfRvIfiom6ds0F488/NmhaW4R/r+nsgayPgJ8RVkYyPvvJFKOeY2FXDM
-          7/kQYNtjJRtbISGkhTds4hKJ1yhcd4VRQiey8IVlvh25RV8pp3FPS+sTvJ0IzVWP7CeGVTVZ4pgDsIkLk60u+4GHLZTrsBB4s5DQ
-          c6MEe0hbmFYTf+rgL5fPvsf981q7eOqrHZB16Avbc8XdPoFh/XZNLKduPu2Wnua+kOiGjl/2bOC1YR08Y/o6zIEDXuf0nHcj3YaT
-          81/OB7jLahOhQtoxT5bnDkOt7RnpkcwqRHh2UKT0aQ+3LUsHcy3cjJpnz2h04r7PdE4ARBl+2wxfxEItODK0TodiXaizaQ2okQmM
-          MVD+4w3ZeOYe3xWUFWf1j5OSXycvP9MCQQeeYtG1yEiyfJSokJv7xBj3XASMJZWy2bdz5E7sDbbVn4V3zmwH7HSxkWUlO/Gf2Rxw
-          KDyZzSCWWEUTls5dwmRt53rJJJzt/pgD111yb7YJcZZ4FP4u+j8FC8GgSqO3ERbNFcIheHNkh54td3vz5h6QQ5x5LxU9SieidKxA
-          qw0s3qD1Vdhde8s7iZDAGZ0T6aieDJPMUW1vq1f1nPa5n8xuE5+hHSLK01FBgMhDWx0zx0AaXl8iy1xWmyXQpn0iGzqr1vc+TnYr
-          ALWbWNc21OUq9QV3K0Wzp+bxPs88GX9JY+PgbAe20qVMHljtTFm83Piurb7cND2xhHp+8QalYeVHAzn0Phv6CwFlecFOif5M2bAL
-          WdGYXKgR9p6ZVwbI+NjHh/UxynpWI0Qv+7D3dtFEYd4Udzd1G9/zE+wqCHI3pNtASS+I9+VY7dzRriseToi1kPVhW8R6xoQwYJTI
-          JqZTL/7DSMt9cySClLt22YdgFcH+3p1PipFdyqRK7qCINcQhjzJKAG1tt/AkBvzj3TCZX3wgzfSz4qfrfKkZ7m5BHdspFviRy/ov
-          HCMu0x36UHkG6ch7fddl2YQt3yx4wY8Dwz1IQRRKaHkU53NzUqBYv5rqb9DGRtwORXXSIQKib9plUd5mTr+sCRpGYNj/GabQIKTN
-          D0toyeXlV0hxS77ZMeRaZbfHc1duVIOdb5ZjtsEEbp6xmL79LSYnw0rbvcPp1ziGInSJO+Xy53MUOT/r3rDqIO3w2dMn/UeS1YEH
-          JIQfWHZXpKoJjizwW7ftjU5wo5OGAbwiLCCk5vMHr8DfyRGy4NCN+PcEPAkkJuVlPT5JURX5cmoIeMI5b10Mdldr90+V9KJQ8tev
-          xavG5gzeXpV5C/wGO8fAy7HDM6gbxhRKaezcZJ089Of/ct9T6dxNpYUJVJ8UzYNG36LP+MHmOsQFTiIaBUAqa7dm/JUuNOSeP33O
-          WdJEra7OjW0nq2SwLslaN8ttf52grIXdybtYHXLbHjhsjjuxGNEHoxMFQ1Ypz2euNNsswc3VwTDBo18/dtU9oaZfsL9tuw2uL7tN
-          IU2fErIV+sCRkhKlKmUGAeRBRMN7QQH2ZPqfoLJSmvuuWNycwYhrMVIbdzzxvDgWvj4/eiQ7yGICJDk7yarSiSM1b6m7dUgz8j/x
-          L+W8d4VHQAgOgBTJrZlcAKQm35AafqOIBeGd2KUePSkmbKlNdfXmcWXl7PoSvAEXUGdCsaUIKVUqrym1bxKwnBbiQF8UVEQFT1FK
-          sgQdbfU6Z+p++r4u69tG293gDwIdsQIyuSUiyP/qNSiSSVQEl0xHVrs/nWNyMJ+TL8Qb/1ZezYhAXt0u2h8mNYJg+8pHQT+xubCz
-          ZFMNMSM62KRkeqbi4pSyPfKs3Wjm/GOGAZLA6OtFBDx1Cs4NGrALCVW7eOilIxUhQKMhMAy15Fmk6NL8VgVAmD84xudBUHHtVUdc
-          L9FVKOsoky5+HO9iihzkZ01CFsAWyuqaqz1UR9tAkBZ8OApZEqkpIRaLO/vDSBFDp3taorbzqFTESAM25OSPHXv3g5zNJRusafIh
-          SQlTIFj7toTiEo5C3ion9KXnCjW/M7lH0bIZ3e+UepTZb99CDKB2q+/gL50vY+Z7s4tdtn2D2MzgCWiMcdDgTee9XKLovwLk+rSJ
-          vjSzw/T5uk6hUanKqRjM4mQMsdHqjmCRTGOM2cSg53dR0Up5GysmhJZAlnKJYf1KiKKZpYoFFs9c5kB2CvhP9Uhcy0eB/247gYQz
-          wRBX3YY9UyWTP8/O/nkxBoe9ABaDPKjk9x6Q7e7C/hFhFg8GxNiPS4nlyiiOj2fmwLGDIuGS5Cd8oTaWBABDt3/9twg05XPjC8iv
-          iVPyvrRHKAgLTkMQQA+nKWc6wwLUBKLh0G+DneyxFSBpwcVpTYyl5za2QJzM7bc1OeA1uPnvP+dZIpMvHIOJcP+069/bVsMLI4ZY
-          gNj27ZRClScaaT44NaDfMmYO/PbL7/OThmN7okJFVgTZgm0xRwu8P+sMaqimTI9UJIAZ+eqMFPq+aCJSaEExRbkfchACmyQcJi7P
-          PQ7KrZ9sFEI08Kf9RSB9rd/WCBnEoOTJnZ8n9WY3NVxJ0THdwvw5Um04APAIXalyhaPa5jt7Mj0EfZrQIIPyTknmZXQ23m9v1XjV
-          OpiF7KkA6UfPwj8MjobGSTdoGsYAo3L0eG10ywiJHp+URdV0R9Vf0jM223rdLnX/NcPTkHIHpNFxPI3nFKIlOcsTmQMwRwK1r7Tl
-          9g6QG75zbZ5Ofs+D29RkOHaaR9FZpMxbIiO9rNHTum4z8d/QOTCtGq6chyToEjEF/zzM2XFTdvLuco81AHCppTKvYZZHU77QbYvJ
-          00P37sCK7pyhhZKqoUaLPqdMiIX5TWNs+209uiexTVIi+3vCaesnf2exIBQe9dksOKJCrq3mMj8Kb4stmb4S430fhLlT8E7NWB34
-          5VI3s5G1muUPsh/IM50w3MNSLNuYh4011IPHAKLb+TLmilIkMKZwu5V+/C4+GL3iy86k0elPsTTMipLmpVNQ9IOSR8x+At9SWPRy
-          baPwa6VzGwkWL95yhdXUf4uAKsAW6KiSAo5wh2Y+UHMa9rsRlWdPN9YcdOOfvCMDimIsfh7k5SnB8xqJjUxSIY67snsi5GcGWJmr
-          6mOYcfsYN42z3Oozy2/YmfaIGxe+Q2Na22r+NVlMXbJBkNFf+oQpMlTizuWGJTT9kExZRKGjzhzWgXIOmYGlyDwveM7MOqAgzsqP
-          WoFppg5uQVfawkIHaBu5OgJ/wlps1wKsbfAgtdSh9NZKIFDtFJ4Syk8d2v5fmVbVvInio5SrhTRHswMEtyHwNmoKtiDhfrOqzeqk
-          jUGMC7WS2IpDN+Vg72JP87FYA2rbT5+YNwkOpZuiiaS3SogOA41LnrwyXpVz62OPGLG8Gnj5SF6MRbExyeUdkI6qoYOT+DNa/XDL
-          4p/60FqGhboLMIRh8uIPq9XLc4gWZun7pFQLDXtYcgj0qFjobT1UPGthCbXmN625VSl6qhBIYLTj3tuAjCT0LDqw6X8HMMi7YbsL
-          ZvV9eFdF+h+0swqdG73BEsxI4ECpFFJ1kEuSQk8szF5isKjOK4clWJYQxLJBMA4WZ7kCojXSb9MqsGPlI2flA5mPj1FzCw3C7te6
-          yR0vCXPGmPtkexxpFU8Jy06pXetTqz8q/vBUq+pHfOtFBlpWhDVX27I5BUs9hqXt6UmpcWMB4K4bOk2UtSNjyEnQOvlJFhXf92Gz
-          5/AniI2GtzirWGdZEVysLL+SCdyCjUYiXJa32446ryhq7TbakqTUK8enPlrPl708SjTryK2qJZNqCfNJXkmAFMSNeC6xB6bsanWa
-          bosQ40LXf0ZBmxbkcSqqzHOBDJsGljlsBleu5sZMasxzHj6bwZLQRz88N0QMJ9U59i9krvGzcXHX9+hUEJIjjQhm8c6aRs/kWoKe
-          UjdLgUkYXoFxF1iasQa4I9e632kzdevqbow06OXajc24ri6uRn+yvjH1x80jVQGJFlqi32pMQr/v3wZ1HL+jarw49DSrku/fiZky
-          Xt31rokh5coIt8XZmJDqtEvR9TIwZeZMy3yojTw7eNodH4WNmjRHvqFphL0wRDHQPdkIbY0aWwxf3HM+AxnliWrTNdbL15V8qXIx
-          ECE4cHZ0bj8eIM1ytZyQyMzCnAmb9n7WUw2+D3xMg9IcLS0ro9Tsn9HA9624xuBKSAkNWljMm6760P4ykMXSlsf0J0IMRYhZjqOI
-          kf1thCLzKCDNsR5pnXCj1BelgJEV6MfjueyS0xoQyEDZt5rAu/RbnPReOwRjHjt5eXdF6CLWwkCk5t5e5b8UJe6nX6l/4e9x5ISD
-          yyxWjHyoi+3dG8sRcXAHbZo9ei6CR5kYIEkJ/47Il8wJUlKV9Exepnsqro5Y6TvzzjHXC2x82nz46TU6KHPe63iw3SqF6sXWf74g
-          sJO71E3C8QuUB+Bm1WltShmc96XIWvur30q22MYNbeE34cPjBjAjCQI0eAKjuszLXiHqCVGt+trKrPFwa81Vp0qMvCqFggs+R7ig
-          4BNffzaEX4thGwZKHmlJjQwZDG+9ZeI77u7sWAT+n7kt51QOH2EM9Nwjvi4gfwpoI6mT8ld3AslbC6vp7SM+FTncYMM+4OSw2dOU
-          ptsDkZVpA3K6h1tkn++eQeZAcC5bsdnyGzfF3T+DNPG7tGkMqxLqZu74Jw6Iwm8HY00XsvQeqzA+fR8qJi7GTK2ZJHwhuUk+wOLl
-          f7ucmY3gRIWX1+qkcv9x4O2HH091e+fFXwtg2vUFwtmmK4nSzqu4YZYNDm5eGszvnhiMSwZmpfa4fs7gpQmnBfxhKO/w2lULhWfl
-          hJTp1P9/XyR8IeVBwi1uHtmNxlsARslXxnyaPP5nFgYstz55hdLZr6ON3L9rDE06SxdXd0xYWCKA/yQHybuyvOtaxI+R0aYt+oMm
-          n2L7Ch5N/5grq2Sqtx/nKXkDSNaWfbYftZJ/JmwLB4bjBskZWo5qXRucSWloHU58I7zrAE4K2pKXXqAvG5eazoJXGtvElka8tp/B
-          dRkKFA1CbW/6OyMWv3JDI7yraQxoDVr99q4IeI0vY3zwvdk+lnNsuZTcy31lVr5Bzn6MCHQYfACE56fWY3HwUoGGLygft7zqEGdu
-          ITPMNdQuZGh0SEm0FgMNbAVmSfZMXwd1Z9ClT5tRGDZo8Q6xFc8ZT1uAi0ubQUwzWwJQUp3uqIzLlB5zXCBCoZIdllk4B1xPHT3n
-          JrgHUG9l+U/sqzfHQFm4icB13AnYpaJ+un09jbVKu7KpyZnSzEkJf4Q3bZQmbEIci1eSZN1+J1l0DWbJKEGHgK4JbuCNEUV6Jn1L
-          MS/prAv+i/RmrlIpqRoNfE04oJhgzaMLDmLtzPXq5gUnyUkQAv68r/lBYH2DY6LowD7M3jDLIcYPR92FFt6XmhhXhQ+0G8/+55DT
-          LyfFeJ6jYpCSpFPP311TUM336iSFMrM/U0p9k4dKhysqtozEy9FZefQ2FtebDXYhCW6NrtE1kXc58+TmLIHJpi91OQOEf8E5IogJ
-          FqSDBcgkpd0iqxO6jx8SsYD6RqAhxAB2yLmxKXAyoWQIeCmMzsteTUsanmiesDYRNGXiWzmG9I7k2IKeaesp3HgGN9SYg5Gj+TBl
-          M7wduCfBsB3hvZOAXA1EKeNqeXz9PYc0rpqtcrb4OSGcZicUFoMeRKV66Qn0E6a2alyZDFdGaDywZHcJGgwLh+J4Eqxq2fI4iEAQ
-          XkaSVUY/EIaujq3staRsQ0ix9LAZWIlmYAE74k8TmTNVPM/UfJFdXJYXQccxw5T7RDNt86ng0oDaTI/DY08oiufFys6qpaMcEGuY
-          GXysKJqSFbd2h3adMhgnJ8jGSFLPZWDYhiFlRwhm5BaQnihcOaG3NcsSTu3mI45ZtDlpKNcAVlUtKCTbQk3MqCwJoUtMkkM5Nv7f
-          a2pqGoq489YluGY3q2HmkEuNKCOUTvuSFQApUDV1Vud0ghe54O7a2fUE2cWfSiHyenrT6rPWvP1LoBwQKIjH+1voIgQKaT51bOBJ
-          Fbclsyil/DfWfbwyJJMieW5l0y0eA7mfVfeIdGhA8sw55SMYPSjhxthPifLG/zrhalpE/pj3Jp8yXtTqtAOqbi5IoP+DTDwodSAO
-          16sWw9Ai2G0YsDT2Pyr3Ed9UmfBfBjHzegL27eNTQ9/yLmsP2hR6MHl+N0rwjQ6L9jQAlT6eZQpgMSqr8fgZqa2eYRiUZSCd3KAf
-          K0C66B5Pj5hngfSRReh+GVfMJhP4AFgrY/rAU/+RPudYrFgunAlYwk+QI8Pn+UWpDdLS7bNJI2LNJyR3f2r2lBbjvFJmV4rMeo/8
-          903cSoprG5CFCNmnxYjG8kigBH8uOjf4FXQhduD8Ruy37/1/wRUppdTweQ4TV5xLTUdFPWJ6WLCuKX91MabCvXTlbCueQvX6IVzX
-          dkV009qAPSdiv+9ajhDh30Zyc7UDcgjXCcofqz64ab7GveGLZnMIGPx3kyWoUu+HyXquOfbQ06kU6d+RXm0sMudfNJfNUTprijXR
-          sjw7rlT8iJFPavpzQwGttudkL7N+FLhkdTBrsZBIgIGq2+AyPGDoITPVHolcIPIs08X7+6k1x6r7zjS35DmYfb0+zK/yr8oK2QeO
-          dp9TgP8GgJT/OsC8moXIORVzgaBwnW58UUHLFvFPOb4/6r8gBAm+xOTxKfCjIbHJyS/ARyN65G7qRTjUxXqL0d5jYfmZtkuSjCtE
-          9VtCctsd9IXu3+/k0bAxD0I7CTLcc0tqkmOHGMmHMigP4CG0zeg2noqmKxxTBW4NCtcxA2yb8n+I+M05xmb0awguUzzBsL1uqIET
-          lSu3tTCrkF6C4Ou7LorVg4Rds8yLvwq+w6/mWwIp39/08iUuFzg1kUU+BThiZ6YskagwQ9SHOUYwc4yd326ViZuUMusH6gNWz1Nx
-          UfmxfAz8Ddthq9lc/qaiGEkluhtIP3MSReXX3BxAurJKEuOmoZhpxQO2UpuyFeLwrPV7RePxpIQDXr0Ty5kcVVbJMuN8n18oDN1A
-          AwZey7cQBjUlyQUrXHvka06EItYSlyuDrPjAaylm5H4l7qJXLxSmW20SMoZjAevJ6Zgze6882eBxiQEkK/CVrHBQcrF/AXDLljUr
-          xdLCm4lpZS5/54P8Rj5/WfyTvrdvUospN4wDDUSXIRjjjS6Emyqb1wbRbg+S/R8a9dj+iaW9o6MX1MZGi/L1VDEwb3cHaTNOhtnu
-          YWBacQsmg2AZkwT6U14R8x3l4b3JMTOqeQo8oCRV09skkNENBiVSkxIzKQH3q1VMCN618p2s/5oFqvG/w0ZnR/WMa6e/Cp+lJ/pp
-          zq0Q8co8KlFwnqFE6VwZC2Eb2uKMTOf4Ic7KUKy92N7jahc1icR3P5QVbe8ebwPxQV7RZWW5A0L07SFcPPaf77QQz/rrqAc455LY
-          QQi2ZXCEMHH8acB3KpP9oq6tlHYq2IORK+oGDouut4NhX4vp/LhzPnAPnzII35amrzxoRdz1B44yzsW+7oUfp5hnnjuglrl3aoRA
-          KV1tqD+BZsFvPllUM1izl5Uv2SxhXPaMWqnmKj3IKMhhKlO/WyUUxtbzaZg0C+IS8w+7h0XU64lbmPqCwyurQSV/DHer8qVdC3Mr
-          0osnXvbQadqszFrKcE6px5LXn4I5dKgGZEyEWnmIrIaS6vlu+ezHoGA7h9cel3b7aIiliKZrC4H6ZwXIzonI6w9S7oazQA/qwAa7
-          lIGoFHhPJdGjvwlIaemS9uVVqdHAlSqes8wbPjzI3qBwLnE7W88ItkBvizaNRvu1il3Te7uWbVClX0aR7qQ4lYdycNlZvnAmkzZU
-          ygivJv09vGZUTWmq9+9oX3rY6fNfyTg5j4IUjA3PBOGCAqqT/+4V55A5fVTDU0mNRM6AcBrDb6cI06TDm8cDYEs534/btIaxQyJO
-          HQYrN2UHEk2kdj78AbZhMec4EZAcpVAMhYkysNyQsM73K2qZgr6FEDMh63XAF8zikjFtNbnlgQ7cDgiQjrDaHsz9hGybpHpuoNoR
-          sqkhLXHZJvMqFXszVkdSWDrnxqi2MZrTnLBi46zbJvf2Cu5HZQ5f8vkTeMaVhv6DWbsfr+GF6gRrZCjma70WL9KLWpAoHvLWNbQg
-          r1SpuvUFWmcUJcqrBMu0PieeduokO57DU6uRw9PkuPTQnC3WrdAlxn4qic3+5a43gh63pRn4fiLzY8Cu4R7qmrh8UD1T5Dyhdpcq
-          ZtpJpon0N8BoQn8FvIQcuEmaJq+gT+28Q1h4LrNLa/nUTvupyjycQIzCNUjQkwNhII99SLfkruUL6J6U5SZCG9wVufN2zVhdstwF
-          FBRSHF5HMM5WpYSGTaWBqQ5VyLn8n+GXWAYo/SVN1ZS32gBmJnq6G+RyuTpMIg4OiWtH69CaKsmvpvetLE4O7guEaixjyJ+rR67p
-          U2zY5n8vcNB6PV0s6RqcQ74jEbHJqfcltS/YHAaOdULwFK0GqeVRtjkLQ5eE+F6UfkV+Pv9Pg0mJSvqcyBOhb6aDKBwFhklxHgSA
-          0tLBsugwy6zrHCB4dXBlH8cbPMGbwFIaDAusssS2xdJedF4DF51yyWSppBBz9IrGTIhthvhpQLooAhit/+M9+5cBlH/WNosAXBgR
-          STRIe3gLMlhVnZhdschr/Lswwi/UtfUR9pXg5wXY8YletrFbDuTgq9lFgwCkSVDVaeHDeq4aPASMW0WKIfRkz0E8kN42oaxrmq8d
-          s4m/o93qwYW89M9lc4dQ1kslEu/fsBv2NrMd4I2bUjPa1ZgC2fz6ObBLHI34wPl+6czEdKINNP0WiwJ1ThEGOdQH0PpW5898XZ5/
-          5/K1qlVGlyNfCqkL+6hl74kgwkxXI6ZfifGUauOKnkuJRrQYsfkHeJIH4ltpAe8EGpJYtt/vUuyVrY/9AxXC+NnBhuhdQ7qzcwiM
-          HF3UzRb1J4ImGKoYOqkYDwkRbydAJ4ae0t9nTCz2T5XqKs9Fzonyn1cGqVIpdoRfc+Q5/K6RXGhCXhdjbXTvc38NxqkvhDiocou/
-          U2+tbqnVhU/aQy36Ck7MFcs8qSGmO8vuVChJ73I4Nzd0AFSfYSoOcPVOg4y55/P7yrsonGKLoVKQCJh1VN3h/dnB3YWbiDuFBSb+
-          2hDc1EzyYBwJ12PTh0R5243MhgsgtFwDQh75B4HOoTlIU+qMztcRoOKfgXF0loqaFFrCKaoTab5N5AzEqdi6NsHzkIogHL8dIrE/
-          Ut0gpLcOGJPpNam+gZOWE6N2s/KNQs+EVltZFRDb3Kai1Y5wsS5ndtQ/zm+2tgqQYdl9IdM/YcAupMolW+k1/GtYp9SAnRuna7c9
-          cP6OrWeWM3rWUBGgkZ+EjpY83WiNfzWpVL1lbB2PA+3XPWi1HtbdjjJqS+V3dzJmTR5NuXioQpejvMxQzYKTZm8jJrr5mN5NOOZY
-          GKvyDLHUAQWl2PGVlKcktxDuDbnJ4dc8SfRxrGuO4r/U8Eo4dgktkgK7KvBlhVUyTxtRghrTY4sqX007VU6RHFJcGOpPwIZUOLWP
-          x+fyeTg6fcS+DgAjD5INiA1L4tOR1eVytZFwkfWlmz4C+6f7xVnh7QUDxHQCE2HSeqMu9zazUyB7l0pGyS2B1hgP4rTRMryoSQSe
-          JFYKbgh99s5nyb9zAoxUdt/iZwDNyfaic6GgmqRlh+l8K+soLxMoqLvvLxa256uXNrxtv/dc9LQo9w5MaxZwXm2K4n/JHMOlGn9i
-          aiCfmKzUfesxBxBCA4eyJDf4v+dpTVc3pV9SvSu1ymHatKgHszDVU5q/T7bx4kYyUjQTRhep9RCsTmOxsvDHf4HQ/rMUXQ2Zo4Vj
-          E4d7IjwbpEcIuAgxHOfPevn0svSVfD51f/ZJMqe7qt9W64+uH7H5in8cX1K0FZNxw4VMJVpfDidzjMDXXg/SYQijQ9K0NqurUlEa
-          DUmU3FrJ4e1xA1rkAVXz7gLOoiM80hygNzOLa+S1E6fdX8rEGCSQbEaP3e83+n69FKqhXFtotIufUiBhhSRUj8Hf4fjXBwQCmvfO
-          o74hem+Sez85fQ7v41625YKbvBfpTDe5KnOR6RA7fvqbA0cwR2/QOwWKtFcr5Szt2XEiZ+avR6E2UqHKTtAiLmXGGv2pwL1LDH5H
-          kwHN8p367Fd4H/y3hNu0XhCD1EoEOey13AqUC/SH1qw3APJFDP/mqI6fgiNO442AFBNZ3UPgB/4Jlz2pjofk4OOmwaNhGgWVXGGo
-          89cX0WggIdb1BopsJESXgDK9V50BMSICQD/dhFesMqxTkKIi+KrnHgiiJjLH4UhnG1+Rc0GAwHmz4eXunxlXP1tGNH23jDCCLSPm
-          KAZY5b+hJtEPeNDNI843OnB+F/nk/8tLXkhRItlTvDX8LIDSwoRA1+EeZ9Hrra+KrwLDmBEQfTH4fhPddNzwC7vwaBHmYsf3Xy7W
-          5UpTRo35IqkFCqkDRBr51L3iSPpMkRAVz7DiA1VitWbDehTN7OrnXUJ/Bptl80NcIsviD74SX9kE7t4KZOTVgW6hIaKL2yzpCl45
-          uGWpoYVAiIFPYlsTip3GpG3t/gEoclBep/5iGHnzfGB5iK1TDEjjqJ8Ta+oWR6FxNvWKW17RO0SF92oG/LR7igflfd+KEOPAImUR
-          a3F+gwcFgQBZEMg/3zp7FDKuwtx8rqM0cFBGeC53ITsIY7kKeBjzv+DdSujZVeUstGU7PHDrmpKtDLsNfb94d287dQhLwGjG+fXr
-          zW7hzIJo7ihfku+/dLbxAm6a/JQCdATeoFwluPFPNZphzwowyqoKmyMskv8of9Fv5IjhvJYH0ysr7YWGjWMoLxIth2n6aHJfF8v3
-          0WmxDe6v8+hX8sHKBXJCJoGbdZOv8YSRXwCbrv9x5f1rGOKoq6IodJ+U2ylGCWONZ0UFzOTOULscgYJl7cPpSDKiGBHV49sFQKxw
-          DonEL1aBr3Q4fwyznrwJWNFhaEqHCTSVB9hExXrwzJQLeb0euaQ9UG9SI9UiD87dukyY3YwubwTSTXkuOjJQOFbdMgvIN3QF4uUK
-          MW0Hsj9OSOdRDTX7YgkmB8KVwm0uzNV1VyORZioKrbUUQFqplo+VKMhjc+xnWT21f6VgYZoSlGpaqX9akwdTB+vnZRQmFmqIZ5ad
-          7qxJQPZkNwNe1l4GHXjpdG/mweasV87+LwwGTy1nbdeeCmKXk2MWhbvyw8GKfj/1XUIihpN/xSeXMdh66QWfJktkL+sSHz42zNLJ
-          TIYSObhKK08yRJ3cNdao2jW/bAFTjwj0CJ8gss8v2WUSKLle4hCM6F5KOi/emY7P5XaYMv7Fajc0xGLIkSwZR04EHA3lIbC1h/Ei
-          aZx8RPYHcqIZ4Sxd2ClSPjV33ojjY4ILl/lPOR8mCU6WLKwox6lP+8Cr2q2zte7+idRw7v+3qgiDVN2Xou9cAWJv2AIJP1rsHeOL
-          jXiB5fKo8aBjl0gnChNSo20xFnD4xaYdLXvW5ZwkvD5Ezoq3zhIamAEu7+/ebws62KqMn4Zefz4Bi8KQKGC740wZasZXw+ii6PTr
-          1Of68ygSfkOshrxtY/ZqyvNJLH7X3poromNhUbZ//qqA7v7+pE4ZKglCmeZ4PRIJr5cVzO1wmpcroqxUs4RLIlTSufCCwYY6nFIn
-          QzEwYostvjkn7Vqa+hmK3rAy8N2r/2LFU7i2t80+PGiTiB2wGN5mjO7RP9/Z/AHC56h+U++53MPgsS2Sog2vviHtBujc0bLziD8M
-          rcY1PrAClMhRyRBhEJMun4GhthMOpJN8MOSTAzpsU7DFwmdgU6OPnR0zWgwbI4YGKbxEM8y+2PFAIFLBrZLJr5fsNlU7nZmWipnP
-          T2h2TQ1bpkSKS7yEd9db4ZTUbTcoxaIDqgBkQO1EogeOTJSBYIDaMY8Ngd8KzOgwyqUEJXbjUj904oSYYCR+q4ssPxitZBY6/gR9
-          4yvSlcTGIys2gqGp1OitnMYR8dTd6wTUxEi3Z6mdcsZiHzT4S3oSxgzh4QIydqXnrJly2yj85bHxOEk4JfO/PebKR3eCzPJTxRTH
-          FQHJu9Pfsd/qKWpXVNSW4Cr4e9KdhvO6F/vlS5vVWKjN7YiGNFbl93mkDQBy6h0itHmVvxGhbz484BP8czRGnH2AfISUzYh9iJ+2
-          PJqh7dtJ89s3vkj5cmtsPyfel4pY3g9KJEFOx78OHFCBJh0bf52HIA3wT19bnXeq11cUdTbIukeS0TBY0r/qIBkMqtTUbg30tWyL
-          xcRryP6+YAYbuzLtZoRZaD8yC1Pq152Vegh+lCJVGqbKDUIgy7pG6ksAgmscHLcduq8RpJaFZUmT3yPirVowvDCJZ0T/8xAO+gNB
-          JxRAA0MCXDBxstEqMdq4PV8sbOwgvKI8LZJm6hKe0cQC8TmfP8fKYXpT7m1jBz6PFuUv+0dtZ1sxfLEO2+nns2kq8y0TAjQ5TIJ8
-          Cs840AVnoWcU6ybGx9LX3uD/pwgf6awpFK1QjycB9mTckR0XiOTbXV/t3bvLvfYc9B5NG5dXsvEMf1fPUc6vhagPH4V3a+6ZllxR
-          HjlMsegMDZJCRwtZIdYTz/l+nKUSGKryfEe6ilqcq4XyLLKZA1jyqlNBAPDVBMR8zUDsLXjHyBhtxOD6ACEdK1poIAwx8kN/p/2J
-          dueI8hFR3nPdEkTcNnuL889w+xfgFx+wCGe+AxgCgMtzmiCQwczgpKBmjamKAZCbegz+ScNEJWt3gQh6oiJEpjvjRmB6JmmIpHnJ
-          O28rZhEQulRT21xZZ39pV0+Kz/lopY5Xl9fS7DTfzjxR/Au8aG7ghPLekUkjI5eyeq/TcDPaf5zdLw1TheeF7DuD0smkcJO3Np9n
-          ECEjnV8uzVPZZtNBAe9ZnViyMNagR8x8H5HPmybJPOGspUcH4NE7Rx9oEZWaLlMLqg7G8e/RY9bQLXKmuFysk8afLcJwDbyp0zVX
-          nj79rXLXn7+QhXQBPqROvAr90gHJ2IrZJ/PBMjB0qStmUPCscHgBD9tKj50ZzMWpqBqbGl5DpH3PjNuOvRHqw922vFqh6Mg92t07
-          6blRLyNrblrOKAmA/sRlSYQycMktg3atK5d48giGgPFtnx0/8raVlL0LSN5KoKbei1VPTIt2vFDIghVE8yCB4/yGKFMQ8ADdkI0W
-          kMR2w5ai8ZsD9k1oaVEIzonWi4afgCnC8Zv01zwo610oZUaRvo+27pE9OEcGhIaTVTRJAZGnoEprcb3fy+SAhzDhW7ps+ffC5e9g
-          80UI2c2mme9OZWZAZTudF2OIxZ9r4CumG27xr9DngF6cHNNPfUR4Z7Jj8GZdyoQIQ+OEvy/SnGpTuoecSzQHdV9VocRHQeh143QW
-          FgddaNUShLt13l52dJ9kk8yXhaFMEg1EO/ybphsUWRVF8SVkYzNAmFjaITWa3dB3oBi4qeJRbriAdxQRMu4w71xfC/m0k4O/ghRk
-          XM4Uq8LOJK7wcUcBvwRUtH5k7wI5C80YAQLpKRW68wE/ADdSzkmIZ0qmw7EjYGBMDueGXRqtJ3LlPZpjs7BEwCUHeUWMJBQVkEic
-          XbK7bUpJncwgCaKunZqYj+eP/Txldthj7QlLHDgcurufVL0Eb+LnGbpqaqo4dP64meyyuI52UsxG4E6p5zR95dxs1950jAwuM8TV
-          fjkTSJ98wSPHZDxtoHpr26Nc/AwZi1UoLTTjBrHVUH2dWsWYs1vSHsEjncmGWrrk/Kub9aqshmNixgNG/juZjeoq0UdtpWbcWsWe
-          LGiYygHInbb6N+gWzWUh/4udtX+ESa/cmVCXW1p/Fb/xJDerglGnAe9LUWAKtovbF8mJyKxp+PZ6NzQuUjBArg2bi9g3eB6NI7iE
-          hoiMu2ZQP9ptVQiPbWuSm9Kq/qrnh3nK7Y/To/26OSPcZLwh7lOOump8QLJE5wLIy5bD4BO1yMamnc5NVgKEsqVliuTNuuG7eYD2
-          sZxqIUPry8c3ByBOWyZy+mGON27C/9QihJGbP2LeV+zh0RL7pwi/dgVzuw9LLgVGbOFa5qse0zR4GiCUxoDx/mx56jmYxWRuM/LG
-          9eK/SzCRMVyQp/WB65nfxYZhgWGCh+f/7T7L5uYY7bliF8XZWsJj+XH3ihk/HZUK3PdPiPQdVbNGmawIqxAZ842Y0W2bD+UGrrdh
-          bUlXw+p5uVckA9I8C4ERtD3pD/tpe1VC3zmH4Gqtajye2rgH2cO0I5BxkGsVbcsr6GMqljPIJe7RTFdlBzRx+gaGpNFxritdYhZo
-          R/tLpeBOUZTp7xx59sN+arzyEqFDo4NAh5TvKLoOtPWPkvjTGEoe00yHoSenJm9yalT6tAJadtclGNnz+WFGXqo7pAZCkds9IF0s
-          4qPe468jOyGkkgCQlM0rnnXH1lK7bUEenZU4k8yyuAytVqqjzo2qdsrjMhpoUSNJniNtXYTrjSkXpQ1/29KwR0vF/QqsATo0S5Tc
-          6BaoHOkfHHQW7hbYBXGhyH5vB5llqM43nJ/AGB2aP/Bs5l4tFr0znBBoXe6AhxdJ1dtnSB2SWLxsouG4eENqZfFZw9MYjOlAQUtA
-          c3Aqnu/jSVWV0XdfCCbwYyOEt/nrj0PlTUxYpcmdW5SKjZInoJKqLJm1DvsJOfV63FzlSInPz3xvFi+iK8q30hmIMzSLIWuVLwqQ
-          w8hGlfGDrhDlqjfkGfIdzY2VprVWFWpEz9auSWwH03wQu6uzaAip55m0NCYvR4U35Wd6EJ44xnUvt94KTNdU2CXhWvzuuwJ+Nc1p
-          wI+QZlXz2bOrX1serHuKa/03dLPCdM6UY2/Bbo+Y0h9LnN0uUjRYwjUtWYXR7D7jEZXhcMNwgkpry3ATlZfvzlxqU1NXXekoRzsg
-          lji7RKxBwYBENPYzWN/nEcv8fZKGEj9T3C8voYdUtBPkJQZki7LPYCtD/NyLoAXKRe4Y7cDbSLFAVAoZtzQwy1MSQhB0RLMytJii
-          sArh3bbKsWP/CH3/PZtdc7dIg1wFCLfRI6cZ5ob3CUSY+4gZbYr8t6SLYnTUmckgJVopOFeORt0kPhz3qaM2pmTNE1hQhm7gAdeF
-          qrz9CY2b1NMJEDTf0y0zosNUgFUC4R7hJsA7BDkn+2+gHsvB5AgcReDKfxb/cNm/2s60dDyIBgz6WrBwuCZFPeEQ6WxAG5grMMdp
-          XTtG2tXBLyYTIMOGpokZgLZ9cs8uallp1AQpWdsBcxw5KKMFBSk6yhALs+m3fCOyBzOiwzbAryfF0WMVsqzGku3ObjS6r9xtsENx
-          jDHJw2s/nIkrDMYSxHUMvzNdsDCZLip2YRs4lshyLSC10V00m/E4sehkDiVjA/qI849ZC2jtwxUhT/JVNiQAX2jd6wt/DnlhUCCi
-          vR5FcU8g0sxvAS25b3LvwlJHpE+34t6EzgMCWKXGPKo8tlpAzEiDbG80FoE3Hvz3oEw5BnAFg0O0eRKuagnFlFlmRMi2jnCE0cpZ
-          LRbdPZYnXSfuLMa1yI+eWMDYRrAXqDgHwTOPdBEuYOsye3yOOQaRM0t0TB8VDwcTpK38XjJ1ZES6DFa7Q4EnrH/O/U7rlX0ZWduH
-          lHkKb1MRFgXJs0RsjZrDG0dD6neFXbqYoS2ZXDfOllFtWZS8vNRdeDicvt4fFc6Iz7ylvJMBUdzvRgl4tn55XJEmBpix8qCcXUYY
-          JMzrHd9s492lf6CaqT/iDOkXLFQWC6OQ2EGKhbG1k0c50iY+ILhxWJk3KfBwHy2vyWdW3tDSPZwaTOIOV2+gBNmXsE1U9bNG1K0V
-          +1NZvm8LHMgbt5BFrEwBQiDDrW1hVvykSvFoKCrc41K3waT/RvKR26PiEQE3TZZaNiPLQcJR9Su21QA0R2tbkr7juzeMXz6EaF24
-          wrdKELI49evvN6cgD1H2Wd6VMIiaTIeUU8TIm0FsV0bGkqTIaAdG/yo0ZN45wgb2sH6RiRpgq3mBIX4s3vRMv6CSfsnjaphpmRKY
-          Ei3t86ukaiGxFoZBTVtz3flarnE2pI1mmeTtzCTtX4p6uVUFVsq8V5LkzfZYJTCFd1LCluIjMU+pNnpYDlXoWjLiwfGaNKMA3X7l
-          N1QwVE5lueZICKiFus9k4kUjJSqQXzABP4UXVY3Q+AziogzxSkRxedxQxL9Zmp/FxDipOXcYCY3h8B9hgCTnb9ziT0qxHonwoykY
-          loXBCp8H1I5KOEFFhBj02Qx3PcDy0HI81FJO75STjCThJgSuLAgEkrcJ17LwlxrYxSQrumZ7hPQlQgABEugLChXiA0cbMvw5WUZi
-          9Oyiv2kTtGoE7NTtgAwRtz4yvuik/qE4pjok7Oo+evAhKWD055LZcPloPUKArxJntRlDpNMkg6g2e4QpH2D69P2YR0zfFyeVM/37
-          6dXah1tTkpwgTU/aQ7rxbdlOrxSzp7XkS1dq7YLI/GHQr9pU6iCK3YG70wAyk3J/su3x4Zjjz8BgVY5hTjtur3dLZX3mMjAqNADy
-          073xhhOUPePbpUf1dJZAO8Z7dJGbAA+4E78WPaVo79TtsZzad7FJW1HmgZMXHuG+8EQedvPjGMjWbSdz7+AvRsJppAg9SxaMTRqV
-          9VMMbBHo/VIpxKWWVaOkXEKDVGvavhtv62ZtoWuStEcHQ0uZXsJ54/Zhk12G2TnriF7Nwowzb2tbLhdQr+FL2++30BqEiT7M94l0
-          SejFj7igLcqcB/ab6pqGaKXAhpnkTmTla9CEAUFiNTsRcCsy0EvsM9VLGHPh0qck0wtqKO5LPRv0vA9ZGn4+tDk0fdggF3xoZ8Y2
-          /tv1fRMzCPzz1S4qlmVUa5LKePF9h8nZEEecvx6V9zsc1irUB+fP1nLraq0AgFJy7/g94llTmRt3o3cqNWFtC06tM1wlCf4ZN6Ch
-          ELK3+as7u/eeTOWfLVW1wZwqVoZorPcCNJEY4zCdr+C++nY6lkVqnwRVKtAvdJ+zgPb/iC2IRxTjzZMpmGJMRF3RP4MQgJqLHeZj
-          JBztC2kksefjIQxiBeD8NDYL3oG1FKeI6jDDE0Gv53+/7NvBJs4N9R3Z29ibBHTbhpmT1nBdOfSLYSNFe/3Xl0a0nqDO6Jrqz5d2
-          cM+lJoC590eULXPidp8UXUrEImcs2fV7lQYJawEMMXZnpVfM0hfLChZKkH+tF42djFQiV1q7i/czy6VFL3E1Hkxwq/cGPsFuRyYT
-          ed0cv19NetZNlHcI9+8f3yHNGOYc2vwy2zdFHmxjtWiJm28gBRVl77kMimmh+H2vNfHMBes61OZQ5eyzQk5prHkmF58/EwHI0zKH
-          jrH1GYMEns4ryXddaiuPn9i9UYUyragEum++j7/fsRQoP4zgkBUW3Y4cGyvGBAjWS3id1ypXa13a0PGunT3LiosMf5uIAMYh4iRi
-          ReaWflZmNs7WKaxXFlIiqcjh+qR/TUCUnUfctqbzo1qvnavZzohrsF4+IVtZDXfxSxAcdgfoPkKMBuLM3nxo+HW8lmqvVB5FI1US
-          DqECgURzeXR8Y0Z24OUtxs8TZY3PEjTlF5HKA/giBtI2ShT0j7wFiZXZkOzEg2Mdr+LVSPK/mmTmZC2L/27XZDlv0yT3R8Q1B85v
-          e+o0/37F41/rNFPV5xYB33/xcpsjyt+4aRe4oKGakvKbCb6SfouNNU3pzXVeqKFYhl1reYD0a6q7EdGmkzGV8aTFMSKBIfHcIjw9
-          HiosnlXo9ZHAkIjlZZ84mndpUBAQi5fVT6vTj+GH/UT/JqoYgGkri8Gf7MzaHCG6mEII2qHG456E+NTDwTRiXI4+8b0ZDF/3krCV
-          TG85RQn6+PZdJm67CN2bUqO/Y4ZxvNPN0eavXeDJI3IpMCtbGjxv1SkTvt/PoR7w9H9GWSkkqmF9doW0Nxd2B029lVHH850bZr01
-          3vz4+RUWQIkgCY5+uPioZeb/Dp9uIbthYm3tfjVyXbmuhyVTMIYGtYzqP/oCrSM5zbqyL/Z6w+b91GtQrky9hX293inWJBV4UfgN
-          yxOzWAR3meaAMt4otLeZzhlnJW8xebYogw+G1kTugcn4JvxQPQetVnAHfJ/9Rfbb4HvID+TqcZODfiHM5sX6wQgqlnueRW1DnEVF
-          zJZuuQvAyHQTEyaeveseXqRDRkpCAPajgFrTE2/4N4++B6H755aCodTKQi2c0jtjBUUDJZB3WrZ06elT2QYBr5aSirhTeLwFs/dD
-          dnRI0ir4jNv/hP1EtxhUuf6fByy7kPmGcqIlueG1awAMb0XvHC9+WBB0LkK5yAlyXqUaBc+HqZLjanc/veE81uP8CGX4tIychha6
-          xlBb9EhpRJMnUjpNPnQvSDVu1vA4dKzDyr7cLbyjeFRdw9nc3zAq/9PhhL49ndZUIFKVdM3J+d2pwC9IqGr8f4spn8lEEY+Dofre
-          oyg8c7Fo7qbtn3RodxwWt+e/1a+7SCSumNNnJtiAVSCQa0OeSm3cuqrupjccYdizqwGQb/XHo3/chOzJXH4eYQqKJ9H12stEQ9vi
-          wlQ9fNviBh5JG7Ti9jEdNa2KF3vD+A+9KgvxEE2t7CGXEQxMumdge6HDmFD/kTBg9TPdyDnmefdKTI/3Hka+UqoZjnCgZ+5n8f8R
-          kj5m+6DucZkxZJqlHgZ1N/TYqVq4SZLETPJ38eFeGn2UBj8gzSJlo0llkp8a2l1PE/7K4gDEZFDdkK+8rdtVfzmEMv9M7QK0pSsI
-          QLMu4d0ZbX6YraWFoi1qasiWf8Dj8Z9/EKcEyKbb6mOW6LwiV+QJuXuQUU227ALABEytPecYE6Kb2y9E+X+x9GpT3DnSTDWBbqNN
-          ZG/BkuL9J7czmfMRqqaupLzsB/8v6akBskeCmWhznt4RkYK7IKn5Ur1Zlo6fpz4CbIVqMJhWL3/7buNm8yOTazYMEXyTkHxgdcf2
-          la796BAdPmhoXIGSv1Ln0AluVF9ySyRRb/dzK5mgWRlN/gGjLd3UpkHWVG0Sd0gUOfZQSVrOzF7CUO5DqIKEMp53Oh9MC+6u35dy
-          9NZcdcCCJPXZGHr2HuXQPLcrZyEqL3mSmScW4HgzM67XSnec5IrlD1/JbF7foxEraTbQ1gldivBvEMRqJpGGSgZvoZC4ehDOemEq
-          hwqdNlIsxSAUYCvHAPXzJ4rsuy6W350JLwdwvXdqJxCR4no4OgocAMKnbjWB24IZcck9bcl5tFJkwuRWyj2HUp88OezgITY50Aur
-          D36I87scBuGjMdkEb/iEkYbou28hMaQy+AstByVExCj5U0MkVyR9ljueCwT4aYqFtVenaIxRnUYL+ZxkeXf0PB3qGHtJEWA+LIfi
-          f98EcGfkgwaJhO9KWJjKIgWY2y3efRr4I2LxXtnLsNjaNXEPmB7eS9KuHWn1pXq5nuSUJj3q1qIpd0neQpekycDlAycBCgUHBqZj
-          ZgyK0k+EHVpOQFbDBmbaFTjjEdImWmx9SXFxHQJHvjTTwciWhZdT6qrml452XivsSa4rYWpj/4ohkeOBEByYYVNQiNwvNvwIk8JO
-          Cs+lwgyyCG2RTGsV6m11nv88NlyTkq0JicgVsYKrk2+OxODbXzPibVpH8OzKx7coBL26C4O86j1W+w85h86vlq/bpyeBxViJsuAt
-          n5bwKEXqxDIipiWMWBVpFuYJCYNAuQHhH8jr477l8ujXpMWp41bi047mx34T4MQtaxiCFuTONol8kclx/veK49vRrEDACv/5rVm+
-          dLJaEzQQqbGbept6/N49ogou/qqBoHjiTsRnM+qxflQ2DlSyxOi/Tlk5N7gjlHWe8WB6fR0z9/cyqUwGkw8ED3DJiLbqCF/YAh4A
-          67DaGdMFSO9+nUfmSHAx7pLUufbrTY6bPgwl9BkwlJgwJNze7H8E24oCm/uCyO/h2vIeUE62sRZNQb7s5xAsx2iCdWtEHRc6t7ZY
-          oyoBbLChXbWHD1T8cSxWTeyVWaerd8a+xOthBfLbxDsVYei/MSadsY4x9uv8jjIaSU5bFaJUXoO5Z/2vX09vqNxPeV0Nxok5zgG+
-          EwCPmMOWAKbIZGB55PfXDj4YGMSMiGxBuy0D9+/b6BW9cPDul3jh+U+bQPQgZ57dSaVIUcrhNzUpWNIoFzcL9uzWmm2rV/WJUky2
-          YSORHiX82YjlJfo2DEOFz7IzoiNI3EojM0mGV46quadf6jF7z2G4gxpChdFioI8r53SbI4KdfI1yWGtT9zYcoy0XB2W8zmDaIwpb
-          +EQOON1tQMii1sC3aukAHvFvwPMSzfI30Sl/x+hWRCwtMwQ5BQtSHOjk3tovgqcB8yFyJr+uhO7XU2jxnC1qyt19hWJ7oXMzamS4
-          JxqXl/UpqfssrZASS7pvFPdEzhqGkAQ/6bnBKFEQg2vPWFKJZcGY+nRpXFqDMoVkc1JefxxCWjNAvTg5MLFLBG1x0vNtvI0vcQYa
-          ndhSS1h6rEu8Lm6tTB2uiyIa1RKBAOWcpP4GGllkkKAD4FarXezhEmp8U7NBk7rBoDJ9f+Ap76Msvb7nnKzyrKopY0f2RNRJcM5n
-          PS5qkoH5zpWgxu/HmVQ6H0dip0bYXr5TJoyqojUnzcpRts5tplWvUV0wQEEx8WfWIqEKpqLxaOJRcuOOymNOixsqmh/RrcTKPOgN
-          Pc4ZzLDsUfqzO4Ju+BIBkFAe5cLsQMF6NtXfoow+0D04wl3Nl47LbAS6R7ciiNBNwIFmS8PJXfP2JmtXtW6sagpVpoRBUS8ZOYR1
-          gGGPcwb0RwDDfbK63c7SowPYbW3EpiK7cBP01eee5SWpIQ4f1EljG50uemt3/ksnRFhtMChbBSpfnduoolbEyo1k+VTE/p2BzD0X
-          AQHvKVCy7fHqNv2lOtI/rwNqXhQApq20WDQZnHwYj42gPnB+SpJSStcS4E4lcL5jSmsPJgQDaTppjoNZEmvdwFuygLT1d8aQHHd4
-          6CqsTNuHInH8O5LaGyZFLZBgABiTerTluJAiWhn5g9XC9gwiNG1b6eTYGKlvBKGnh/vm0WgrS7t3OXL9vDQt8fK1O3T64DQ0/or/
-          3G8cCYspwUBosVIkzzpuBa4/z4/uaFUwA5vBbMHYwMMk+z/fJ5ADLGP4tuElBs5HBZIX9t1gqlbvsWZfKxo+DJPhfABXdRVkPgLw
-          ciRP0m6odJV/lNFQ9husjDfSeKUZnwdZ+rfqv9jJ+FPFjmsoDpFno7a+xU5U4qQ6ooiZm/0IwPZ2C1CJfC9k2huU0Ghu+/Lgqa3J
-          gMk9DhMi/G3uJIv9twUq5BvMUJsSb0HLezCyioYv/N8gpV5jd6vMHYqdxeLBJeqkyapqp7npcOxElvhae0nR07UseenECNcfaP9N
-          K4jR7lYcaTcMl7kcE7SsguEaiwkIN+1jOGw/gBFGOBXHMFiQ215YS4In7KV/XKYSKlsjxtiCYXk8S2GFmqApoD82qF+XZ2ksoeYS
-          zwVbPIlnXEbIE++FPyME6mZRKjISs9WvfOwlgdqG7yxY59TVeMFL7FFlypn9sIlVnqbXo+5EdxeOANHcdl5zStTpORGrTKmhP7x7
-          KiMN99hAqevwRwY4L9S2qauvGQniHdBYhJhUXdJ7TFAOxMkiAB+9HIM02S8ib/6lquTyIYc5kPIML/MJzOOOCNNAbPe8qfHFsfp6
-          SlQvKfK8ZnbSJYtVQIgOWQAjwLX/rNdkvGhGYCNQ5i5mdj6psUlAOtatMv4Szq+9nuDB3EkmjcuCcrSqIyAtqllcBfPL7Pg8twu4
-          7kICBJo0VVzU+VC9odd2+HiLUKu6M9BrqjiHpz6JhIV1RxcAQl7C0LLzZoyVUdq6RrDL7AzkiZyHq3kY4zeILhZph7ZcHt0hwHFN
-          8J4EoAirCzP+5yvEnkurCjmC+F0+nq2yG4u0/BtqewFag8oOkDGllgPtuNEmKG8RYBDtUgrzMYfHhPfy7yXDtsal6jh3/PtmyXhu
-          ENJxlrlUfPgCcN/9kxa4PRb4IQYsQScbZhPf3esZHIvoAiNV9DkWyrBJQ48epoRS03n6jm6cfy/JoCN4Nc89HrPuW8QBlYAo/QxW
-          HTX0M1EH5GH9zRGatUVz6i4epVFeEqwVfm7RgsQ7Jn1BUYZk3kyI7Pqgj52KJ/3lZgAv3tMXIh9zXYUhspUkI6oHUY14SV55NUpB
-          +WrqZMjtNXDFHdsbKT1XcVeSZJJLH91ezdt45HY1GFdmR/1CPQBQHlIQUGUrabdwvGBCNNuf8gA57he/OHoVNAbswSHkER3ScBKe
-          b7Fl4AVQfJbk+1QCuZxfQfJPV21AzK/Y+zfDH+Z0Df6NzMW7CGPeH0HM1iveEtVYcLSmlD8ADEyQJpRVX84SX3v1EsfiryosU2BA
-          FF5olPz1n91ePu6T06lXlVDYLzuwSGDbNcbgM/L9cfa4e7/+FI23wJidNdf7UYGhaijcFr2dgZSrTVaVIuw/J7pJix/ydXVItqkj
-          AgozNRiCL87krak5R10nVLN+Lkdue5OZLMTN4Hl28FbkJhpqzncyZhoQtxSWbEHJ/IZXGGrek/bISQqcSa8TtfY8I1RAbs3WVcpD
-          qr5Ssi2vILV7pBnNPHtnQ9x0tuJuMN3E4OEczjkKoA77NJiAZLqcvrNFdPS66oQloGPvJv2G72a6mni0UQ4nBv6feHmvLo9Sdqlr
-          rtbGeSxZjrOUkWrH5nanHyc6YTQ1DGRpXgiFmOkmHftjPxo/fgSYvsIo0Mgj3irbDwz2ImjejV6pKy4C5xBQA+JX4hour02MVIG1
-          CXW/HLDTmsHPcKyu46vd+loogK7ifv+d33mRkgN8/PXyZGdzr0vCtj4GHOJttTSxKaTCRdj4LFGt8bMXvhTJS8ZAmwzxt5ri8dAe
-          QrFWOtBwUGcZQhLrruVA6MS+YPkAcfgt+W/ABQddohmdXAIMZwnCtE78jWeJ2fN2+OWXMIHQy4RTxz3bzYgQMH6MZ48kKHUKxKuZ
-          Tx1J/eqELc912i2OuL1j8Vvmu2QgepEzEyDXL5/3foeAB1BXVwOBcle3IJy463uVVMA+96dPR1Fsb8uCjrY3AdFNcVxrlMYUUe72
-          Dc2BZ2MND46fa9ofMi50O+JFuTIa9iKnldXS8jWrTRd8LDSviPIMvdLZFqcpytqqNyUkHE7ir34dWqy8bl389zb+yzKw6E4dW6y+
-          t6VqAHHWDuT9YlV9kyZuDmsnv8GACe7D8JtXey9t7qhOb3ty3k+3uE7r7f0p9B+lEVCg5E/EPPlwK29t0VpwhJMz7y7aTAMvFQiY
-          yRj+pd2ljo0NfDk8nVoLfgk4KmFQwawK9xIg2mSoG+fpNJLc3nplerAlqwJrjdtCiYTFx+6OVNJujQQQ33ew81WtEkuFcFbkV5Rs
-          3nonCsoNCxH5AJVljR13WU1aklpe1G9XiASs6zRFG4A0GRz0tiwoobl7MFeh5cguhPSVQ7R4NjXxSWJSpTbRf4HQQjEkMqRRb6bo
-          nfeDSdpg8X+vQxsFD1mWt2jAQxOIpXihKVsUnRlWFi2hcoTMhZf3fknHQmnqKVcGaaZMH7YWY70EXOStS2mzVEsTXmdgc37ZhfFF
-          LryrZSskmWJG06keAKU/V/fHLJgJuMZgpEWWbmhvFuGnHmE0eQYq5Agkz31gusg2Wm7xN9bGuVmQPK2XAJbDcmdX0vP3ymQCePcR
-          WqVcRuntTeFrxuYLkBaBebt3Bcn6UWG8ADVxgmobWSoHxhZ2OsQUJQH43xZKbhy2iBhVkEpZOsiQbd0zWHASc7dr6vacT1VSCKEU
-          DvUkOXPMX9TiY5rYvHIgbnxQP7JtKJR1HJ/hLKJzlFwJb8Q9o4vrbx8kjWUWTymCIC51ZN0UUDGz/5INxb/DpFXAgUsE/f60VhfY
-          Aby4hgh1IU+W3V8xRDwZFNkW8TY1ppydXLZfsAgBQbRIX0NSTKcJEUCActlyEcs78Z7bdrV4HpOy4tABGZjrWSL/Iic7CKoxkYwR
-          iNJUHJvYhDC8VvpxL/+W6S0RyiIrr1A4MCVtCUMa41NHfcAljL1K3JxjLROQyIKH4j4xLWD0SeqIiD0aF9i3nm9srZ2qYsFuD1NJ
-          V+6/pM6sC91F0dbqf2LluPF791zsOV62xLssKjR3GED8T9OQV9CH47eVgHdjejCWCyU2GDxCxfuPJqFQacM62j+DEo+AfEDH6l8Y
-          vMiubSOKyMsSX3yYiZx/AshHLaP+tH5DRsC3rOkqaxzV0qzxZhWCxO4NEWTj0s4z2N5htR2QtFahE6SM3kDzghE3YgwMB/qGCV3H
-          PgNuXNfyyEwyMvHNVM1977D0muK5qstPEhzOnqOomhBRYL9pmerzQ//E/Ti6WKwKA/KFr0fFH0NP1k2QHenR0Qge8PbQDV0Djh2w
-          JBojBherasATDZ9pZWiw4t9x6OFV+6tqMNGdNFHe/ZGh7LbXiPd/nXxBm7JfdeA+K0/3mFCfgF3eCchRYdZXHK2/JBG0VCuoM7MV
-          hLu+tlRDlIiUUgwqCo+tdzIUwwcy3uOZMnq/Xs6aCVU+ISV3MbE1ZASMgMIO/v0re/g2iTCUsYHFTSYz87ORbzxl7vsoHEP1Ugiy
-          MMmnnXA7Sul9TZxKB5stWROUEs4TgY8PcykbNxN11IGsi/r/IVc7gGwNZCMoNyBrDJgFAlps8KAtwYT7EDjeVPHBH+8wmJt4bSEq
-          1651ZB2xBB88PYkmXJxfBIEqogZgNkqJm9RbESzUy9fkSAINWB/miEL/ciQV0p7ajYExKmB6dLiM061Xg+l0R1cevtpF3skkXNnJ
-          OQgFLVRd8Zwzjr5fFH5dxga2rLBBaw3bNzPndhSFgmhu0ZXNtb53IDguTS8nNmqvw1wCxapK52mFsgk/TqyI7a/eqgQeUMFoYuvp
-          q+8O8sfr12LygrIpzM/EEJYI+jij733SsOE14xCYtC/Wtc6mnZtAJdQnNmdXUhQJRFbbWX2BITWyGGv9s21OM/p0zNKBTUWYD/HN
-          A+gRrB77NafhIqGjr6HMKYpwefzcE3m/K6y93J3kvmbwVbtadQ0UlyVZLGePDHPebtwQgi8/AULuQyqemeW7EvBJ/fq2A23uxYx1
-          ZskeF+wTqO9MqpreQ2cUfNrnSxvzB0K1994u0Oa5ZznwYsu2NGr19XEqNYhlBVcv7HZB7AhQS68IaNYZPnGtPEnXhVa7tG80yKf3
-          W43SzDxLrnizOd5EuujNR0t16IduA9T3I1xn/vl9cbNejZMIA9MOvtOJGImRj9Tq/zkRFYd9mWUT9aT6ED6AaE4CuSIh5SGg8YeL
-          hZ5axHACd3xyLsnwHus2yFCjRbenBZh9D14uSSSp/rbrlAZZgy+WhwiG7n5ppuTKZpjykRBpC2Y40RwApV+rAjwSfTgC1+7smBj8
-          m2LgHPtk+TmQ+bmuBtagMNb4D32gjZCfg1/O+x2V/U0QaoBQ/gTjjOizO2DTtPM0keRw9K67Ldsxdzc1iDDcSfCeEF2Chz6FrTmS
-          /RoRIz84OSPaPBRwXioyWJI/7blIrsYUPPD4fZ6lYu26B8NyNpe7lkN9BcX8Rf69XO0dvVlWtRstLGEQz0Aq6C2+kw5ofwv/VC/U
-          iZm4YK/+iJ5xXZbFGPkvS3KMSrPe5oJXbSVW/bqOEDgc8PtVSrn72V3OVWGnEtoa0FMuag+5mpIUCnmt3uEXvpQFmCQ2MW1gWcGE
-          aePrJpYvrs+TWOT2D2diQDQxYKKgnX07uS0IK6ZRQ+0R7z9pztc9ktGod+f+1efDwfMZEWtOeZpHNOZiKAq8amQDc5PZHV7F2aXE
-          3C/VvufLqC8jdG6iIdvnRXtwEK8x4APQgRi4a4HumzMHig6UQL/M/T2NUiecZ91hFDJlHCpdpsle22ZS48IvWyYdeSlQ/r5eqN4H
-          ok0KWYA9hcy0EYp04WASUhugxLC+Rr9LZcsQYDVO5SLyT35akGyvUQZ+0XA2agSjVd4uJTITvkKmA6xPQWcOrUy5W0dGlnTPMNyz
-          Z6+ydaTPt4y2YupzJ8+UfVR9334upNsrn6UkBnA882i7czk0P7JNlakwloZayz11P9TSyavlD+1D7arHopkib/zvK1h3VWtZnays
-          d426mkgasoGjQKQJczG51qsDIvWK060iQC8QEQp90n9ueZP31gVW+O5MZGUQGkGQ68VURL+pNcXvAwMpSmEGuagzzQszcMo7YMvz
-          QVu45luNXDX/zPz69mfg4cWKliJFnAg/cm3Mhzk24D/ZqWc4H9YuKildJbm+PY66sIL+SD3ip0WT+g+PMo88mAwnyCJwecUETfIG
-          dLcqvp9wVp9TZ9/hGlQcJ2mknX7YRoaklbUQqYOvcz17YGNU6tKkUBWh+0G/fZcGw08ZH6Ky3qlAgJAecvYFO0OPGj2xyCBYHL9L
-          Rh46tce7AubzNW13LYM2gnBHB6IAjJerNNfbUocR3U3T7LS92BQ98+OnbqCJHwHzT8YIMdcPr3mNnVGive7f64sJt0Oj2XqF89qT
-          JOb07Oy+M4U6NEphMvJnVqSONWbxRbody/tUOT7PUycuXBQH8WLXuIadh5K6qrzZ+2ZIjfcPOtpPYzJpmCCW51F0qQCCPX5I2YU2
-          IZamhM154RkFfnGd1We+slt0UevebxLQXgmkhYyH2j/jZKw5Roa2PzH4H9ozST9aoeidX2pMaMpbQCgBGutcJ/tDiAx2NESq+JyO
-          mynn0BNmsO7SpRPkQPIzXbcuaUekxtBguRUY4MyjcK5qI9EtbznxYfGv+Ti+oMR7PewBEp2QuR4zr+2VSjLQXAZ7a4N57FKFEcGT
-          9S0zVGmI2hPTKlq8WuQEB53DzRNSQoeCIvCLF/Qzv3WUT7E2VTiKAoeZCSrjqYOSdlHgFFO0VtmpvQDKJ5uiD2q3F6nyi8FA1X4+
-          nqP9uw9v4zIryP/spxGqcF5ZW+6FR4DC0Xl1Bb8Ampu//AMbVtn9obHjd/3I5RXOfVVzje1NxkpQZaDu1HX8HxIIY4oGllxR0ZnH
-          IDhWM6/5dEClW/2DBbUvFKSDMAmsqScQnnwzOrUm/fU1tf/pU45b7sTsvzapdA5B/wYr9voSc3nI9thfWB3ViO6b3EE7HAuu4PRE
-          n7jji+gRacLUNJVCYmeBCVORf8HZ3oMDw9JoOAbvMyazOOTb0Pu/jZRVBRfSmvgGtsL0bDr6odTnZ8/VtkOp+r+DGpaizQVnM0T8
-          86ZWxYIi6KpFVbE0gRec20+GVdGF77qmJ09Rp/t/vi3x6LCIfElmsw4QyhO2oyZ7gSz2az16K/F8kP5b2ZSdgdjEUQeS+Bl5ujtt
-          mrpb/xyXtXsfcHuasndYmcK2Es6YDcUZwxx/EiRK6hxJkskF93DutCuz2Gvrs3kDzUTYlMdTRnJMyePNHzGmovB2En1kyvJ/MZyz
-          m+8H9ecsyZ2Mb7yDdv8JIo34I5FX5k+iJCTMWleauD7CBu5pphnJYk2azs1asHjiSX022ksbfgNyBAdkZkvBZtw/Tdg9uABYN3YI
-          89zEx1SZcgj4zByqSp9QdYcDmXh1KtIvHZ3vZXCaut2RU1EG+jJWfuZWdHb/1SEF22OAhHEd0vrryU/Jd/Shh4s/Yk1KpEfitYnm
-          lAoc8arRABQPofSzqzs6V8Jpz6Nh0GF7rUBEl+J+1+zZBuU4srVdtghLtbk/PsxBuwIz+1iltt+aA13Ryd/BB9kzNMkcV/PJTVFe
-          YHX/auLAPCheQfHrrurvOTZAQWY1JUtrnodOGsIH3ZrsG/D/he6Cy0+mxjmPDvcc+xj4PQ9me6qZdd6k9do9CXZJLxLy8O6BqxXS
-          edqlzWhW5rw7BRrzcXhG8L7X9qukKAV+n9wnY18qjm30MhBFNMLabTvVmzSVK0c0Kx5VjPSw4HBf0w7PzfTAyEXspsZJ40Pk8TDI
-          c8BUDkWy2ApT5WJ2j7AoKrXBvMgrPkNkMiHh7UbClzSpkg0rNBAFjdXrXJJ1o8+ZfiHGwb5X3rbFekQFIGcOQWHCBqY0kHIE0qQ7
-          enB4ENpRtxENC58LWgw0Xv6xc2iV1j8ohBFV9TyvV8WaAtCWNnxxvlv06099s6+mowGacqwOJucEV0p6cFx8/a1KTw0LXOQJqLpb
-          hKJc3SZrS+N96HFcyDLdXhrkCGnl63RsUvoyIemN56uFHfKIUYBbiZEl7uJkFrDhgPChxSPJsbeh0zYhS5UoCQ83NwqhxTsObMfA
-          KRY53uEY/bL2t57Qpb5vJat+ZvGJKT752Ee7A95XgyV5hVo3fKmFeClMtIWU+GWRs88bP4P7bpSZqfv5tCyfkFT8zQeH66+8BNoD
-          ot36vDlqibDr2EuQzUs1geIbgLuybektCH9GBPDvWp9M2Qkc1AIRCbvM12fgxZCAn+HC+1S2G33ED/OtWZIw6JKjDJyKCZQ1sqhM
-          WLka308aQw/qFvX5qwxdudc6txBkLC4JIluIoKktUw0o2b4NK9XsIW4G9WDK5Gx6KhG25qrg8aWq0RATnz+teidxIcfcYulbazUS
-          t1e2PLiDS1Pd1lWLgyEhehmrNT5FV9HUZjPEOqahIYmdXfgRc9vUWzvp6Tht5S+ZYb10MeG0xX+Iwkxe6AxjDKk1sGQ+6ngb1csK
-          scfZ7n/y6Xh+/cJss03YkPeKyT4Bt9lMY38yiauc5InxYH8BcKnR9ZOREou3riiKxpku38nkjT6QLEC8O2TFw/nn6vQEUjiyP3F0
-          WDNtmCt60sMJ/wuY/1Dy5ADd7n9J/pNxAKRx4kwf7+hVC2rYbEYXXhLCkZuJZa0Vla4bI34OzsbISpy2shAjK+NoyJNFnixK5bZR
-          ib54DGeTa2tswzw6nfzAQvsHHn5Use696h6NXoorK/ci0nI1O/A8f5QBIossMzHJ2GZH6FZlaWvcrAeKgqjQHF6GFLVdtxXhRdjZ
-          g0qERbzm7mWQoU6rSbOHjf7tiqU17iQmbh+6VKGxihEOAIXfmGeEvNyTogjD4/k+AYBG3MB4Ey/pOkjctaKKD+mp+pLYgT53/Jyp
-          hIR7XAEebsrM5y61/MWE0vkUJnerrbcYyUQdvQVcCKCoowq0xmZ7Fya2dLm0WAw0LrsqihEk60n1UxrRW/wHkhkeLJ9G0npfA3sS
-          925zHRZHNPXB8Hs8VTLqJMPWbdKb88B0W1PtOB4cWmL2AjGVGTQ+NY8v/dYPYqN0REyQo11uPw+eDlbAPBSxixR69pOM0OsFUN1b
-          LJSd5gcyN/ViSg0NDi7MEHb2esFw9AQPOAFIpeQM4+1fx5Xd3pDk3eza9YSt34SV0xmSxplacuDCPyr9CEcibuMPvnBA7JFd7myg
-          5UDwq1Hz6DRLQZM/14Z2su+ihAL6NvtKZR535J58woIoYrlp9VVu2I5++3HJu0PqWkPEQthAsjVUvx6HzW0T05oxhI7J01rjvsMa
-          x3PlcPsCV9TRN+kni0rV9FWosJVECdTb5+SxYqP6Cg8Tp9uiaSnHCgK3CQ5KrA/WbAJw328c6+hyU8P14IJQ789cNeAT7mZ93NxP
-          iH7VdMXyYVcnHuziYGK1x+Ygp6a9hqmdmKjm4sFfWzwpQb1U8prd4VnOLfOftR5q7BqIRbPz9xZiFhRihOQynhYXw8ggnLbLwz/v
-          dPaazecNQyGQuJUfDM7J7bTu+of/svspbcpuQdXicmq951Uh0RseSD5ZK+H1OjaNsQ7m5UYXUr1cLuE0/S2cEcojXO2MtPjimeor
-          Y6RHOt3OIImK8j94Py2tZQifp4bwdzGfeTJk1LuLK0yzXd6nj6xKTs69kIp612pXml8uUCI9WYUadL6q7m1A9vQO2ZPdpyucRwIf
-          jpfLzKQq0myPy/aF6BgjBDroT9uHk56BH4yZOeLiYf67CyzQ4QZM66JJnQdAGH5dLeDmuV66BF4Sv+5ydSte+IJvyZeOHdueOWEs
-          AUiZFp99HgGVntGJesIjoX5INLSX9imZNSvw04tpKiX3NnWhcSQC84kj69q2Y3WHSOfYvPyNa23MNrviic09PhCb6KDNTPzf7x1N
-          /Dc9ZOuk0XaXyVy/cG/0x8wWeNl23onVOxT41Dqfb6KZXkvFnfAVzwdAB7z2EcQDRGzzsDdVYxTrDylNHSTPLwzA/RcomXhjZaPj
-          mEzAyu/xbMMyyr8ZVj/QztWvnit7h5zoIuaw748vLG3e+QxLwM1g/xb/lh8DhecePLaE52BdCvJH1ClljoMd0iA44ZmVBY+ilenM
-          NJ0vZYSD0pan3leWkzmWaVgiaLOjTrk84NqCIljaCApnSrjBm9w2Lnuf/X+oDGjLOLtn6ne6i0+cVoZ9u62MH4gli1Lx5tHcVJ3g
-          pcSz1QkvK3Q/RrcmqTyB/9ljcHMz0UDP+8lOjZk/HurUdRBnKQRk76OQAKMvmb1oiGCWvLyNudxHnunODH1+gyaj556DXyYjCMrw
-          xs+TTOWGcSp4n8WHOxTpLgelsKyEV79PBrtJ204ZVrV+TfRtSGhWDG0WFwKJErHnjMedQ722FHCiRDuw5so4eRErMoyjWDZBuLLr
-          7reMuxQgkLL9aLpt3pqOtzlRqNudg9COrQF4ABtEUzG+r3kT2wNh+djPe7MODPfLIMcG3yEIzaeh8R4KG8Nh6a++b0gwedi+v//9
-          8JidjgYGhtUziYM0RCePOEPJaVuYdL+MMvtEeUWXG9KXJZKBEkdgyuhzZNv/OjqcwhYPDUv9OY5q29oBsZC9Z9fGPfkWgUgDvV0j
-          Y0Rc25tL8ObzUFGW7ktsddYXZ0dw5dp4s+VKkvsm6Ku+hiFKpzIle1u//BZVe+tP1OqJKrB+R5SpaOO3fQAqR3GqZKMpzif3jcc7
-          h1nAEOAuJ4Xf0BpP6cgce1emES4iZ/uDlpg8g0iA6SWLMYCjT9s64/HSzLAAjSGK8pHmCOKJDgKvUPkYYBDv0B/KmEEGhZ3JQ0BB
-          Q6nKi2KNOeaMgFvIqYSVyNAvbKKyY/yt5TXO1dr92ZnVBRCts9CjZQ4q8PUkHDfWa8y4017nIp5LgLHCDu6o4cwXe5ER8vPwQoqF
-          A5O+ZmjSSfha3xH8DdtJ5uRaRnoFmNwjm+romNNugzf+gG/iIepqOr/cklc4zwSJIlTBd113FU8oAANx4sysJtPGi/yXeWd7dO/n
-          4S3SKAjcbVFg7g66K3hh5OfsO3wC2L13SZyKwx0/f9xfbV8YrrpetguCnxq8d7/0oTEak9lRTV3MsxuX0rTzVZdxj586MPHKxaln
-          pogMGBqPvsGkv9tlM0muVfrSg/rpiDmMargyi7ptXrQqPxe9C9Lrh9oXeZYrvnql992uUNPtMcrHSh+oLkyQVdd2InUj1KJaSy1P
-          UhPhQmT4cUAL9RNmQ+5jb2R5R9Twr9ttQHxdg5SJTZOUhMtwNuiJChJE6xpQMoA+gf7oQA72192NTAU2vtzvFjjkOFYlN/hJPlwI
-          fT4BUKoUAwlkABjVJLUJleeqRFu4MnL7E79OZv8s//4FksVrKFOfo6psT4Kw8ImPrDnLgk+gZtQ7s/eZezFDPyE1ki8mwSpUxBJU
-          putif0AtxSIQ6Z5638IAvQq9hPqhh2D0Kvu5/V3J6yij3fgltNv1fEh33cLbQIbAJBb5P9i9TY27X8EOb3Nj07Dug3jCArCf6rgM
-          1AeOlyQdBxkWnlt4jqynfEDsMrPDJo83iMQlPX1wdUtTLY82fedIXqgOxffEPhRqWim2Y+dTVXLZ2TNuIXWmuvY/3bH4eJYbK0W4
-          pP+zxsg5lmiWtHq+KqshfvQRqCbvlc2284v8fmXKLIwvYBQC5xdmokwTulYucZ7RgcsEuG9xU2QaTHkQzAz2Fy/Sv5SpbBC46Znv
-          lOR3auXlvvRVzaBEx72YYOR56BjDL73Ws3leRRcFep+5hCMFLyoVjM2tG3bTi3iaT990ulIq6lHXiDHNPRZYbiuiW8ehdz8rtsbV
-          N3iAto1zpPWTSNZE50Fzg4muJICYubW7uUvAgJVJtRu3eW8y1qhOU36QIoXpyemuXJIUnUrnD4zmNKGAp04ZsOX/LYcpTxirMspl
-          25AQGVqEdUTdWyg6LBHjVAsKzxhKe6AmKQ3nFVCeEkisH4WSsn7xsMSzDuZnsjc2kAlCD/5mhUWA5gJkU9fwf/tV5x8Q+HB/tx06
-          dyTpVnPiJnJ/8dn+ElxAH3pKADteEFPC4LwT6/QodPU1FSvr2y5Z9rbIvLOjfhlowIKd25s/NUANhkV1Xj/nWobn9/BYV5O3+eqf
-          sY62NkWsfar83UL6U4O1YaogoYSkzjrdrwSfqqBaqHJB4bexbZx6N/gmPninnAtPehBDdpmgi9IBO8XFiTLbhfsO9plYblIuLMIx
-          p+MrHhlICoTzv52b5Qub+8FK/+V5rK6SLWndTa+5YdA+DiNfhrOjJJqsm5YEwAjWj2/w1xaxgBhTRi1hiFco43m8x0MPJXu+LcdD
-          zD2negfX7MP0utafOFY4hChZaSjC3ll1m4dunC+pq4SIuNvNi3YJdHSQzXSRFw1RFuSwOWyd+/H/doD55tiPyDerZteP2vfNplsf
-          1cSPBWU1WXRwVrPShgSNiUruh/wL+m+ch05yOlZzgcmeND6BhqlAxTCqTui4vs1/cshTlui25J/MuBeEPbHU/9cTtZ9a+fOCyJtc
-          g3McRJaHllWZ3/SiQqrOJ6ZFm9d/TzwfHCyDDm37TE2NCAfYljr+4QQ0WOVrGJYO3BTHfFTpz8R45fhVQ1tg3Etoh1nWsbiZ9xjd
-          NMiq1J76XBdoFgNgAJ128kww0Lzk+HeY8zBI+5J5wZmOxuwvPWrkqVes43P7NywvCNpU/RI0cPv3Cd2QcevcaSczKNJI1iRnFtZB
-          Sq9BWq9hCVxabM1RruUU8XCqv0BPRcW6t0Ua2XPxqU5gbG2myMqEpBPkwBg7wbucbjUBA8A0/nkOoYXs6oyLXb980rmYiMNzhvUQ
-          4RvjGrw8jhSJ9JdmAou8HSOJE1ob2cxIOMGbaVvr5pyEx/JBsi6TEa5BA812oNXrmZe2sx605UX8sGfvqmfIZZZo8RfsTTc8syRf
-          8fIRQV2t4vrgKA3R/dCnc5M/RhNegn3uGhl4Ln+9v3w9la/XgnDiUJqaBWcz9r9UvFN4QJdXFKapzSlah83FfwAOEtGaRQwVviOq
-          SjF9CapJDvxMM/Ma5gWIEAQXzrX7DiXtd8wgvyoX2zRf+KMGcXAtP/fJTMtXH62kNW8oj9wrZQ6YlVa84SiinB5xaS5ltzbxv2Cz
-          xZ3dcucZe5aHfL4rJICqpHMWkAb2iyXOpGnZZyLmmQxiX8It4V5wl24OLgAn8wpSnk0xXKq5ADm8vOHZ5aXgBPmJNWTpj0kD43GL
-          oSoOQp3+iq1wahNmMkFfwV2IShB6J7eJ3Mesx8V5dRqacc6tCK1JHN1kgeUXRRU0LlNhguI9r7+tIS6ei8DGJWESUtJAdZsR/cU6
-          wMDTITGkrdU8dM9RrxLsfhfeRY13mX28pmkqHdZsXNXeKJU8fPMa7kGpJWqVmAKilaGSUd5sHMZaRr4SBDCiOCL/129pnMtpapme
-          rPUFOqDqkO8RRreK9UNxAjZYALxFDGPxR7dkyKXkGjqUpTyy42MkmSsfi73dQhRPWSVIp/xBMowANNGrz1cCh2e2f1nfg+kLdYSU
-          m9g2V1jOybIp/UM5PsRrP8qpi4ZPPGKMoYO5a75d+Wy9h8oYAa1tqR0uxwItYgasRs91NnEMoR570K1THFW1Z2FnpDKD/3YWE0Xt
-          SRit7qbIs0i6tLlFctz64n0vzQ7RA/W0fu7znfUzNlTThHKYm+SQxNv1qDBQOufWUUIEZLrr5UXhOS/abP6LLQ9+MGGWgwT/Umap
-          f7hSCGQlq/EP5iR3NkGmlZNQ7f0PZErMRlQ5kY71kI7Imy2Q428f3NXqwNue0wt3JIUiznEE8+CvPbrA++V4akNqXqFTYwVPrQdw
-          sXwg6f++FIjycGx1O4P0zzE6Y6FCuVhx7+rwk7iGQmhILxKtqx6j8HqWmbQ9kLD6ALBim+KEiJQXfhANxDvkCsrcyGwgD85VrT4k
-          v37+OZWLwoFn1eLwlY7s3jJ1Ge+Tugw/T47ggHGvzYPQGKUz6WYjLWNtF/VtBd+DAe6WqrfjM9NJaNT05bbJiQIWYb6e3HVAUn7i
-          2ktfeaE+jdTAC/aTdTNCNjmUajtlJuf6H6zo2O8EauRjmHkiGKO48Fw4Fp5CsxctdTzv3zE8KmeLGaCNYgiz4WtkvW18xCjBTUnf
-          HX41YM6E+pdDiYAVYgFuM3XWBM/vEvWiMTdq20VjXT2GIJjahNUqQeQIeF7NZ8iwWnOySiNkTZ9YUFMqQznMNnptDyNpStLwOizF
-          ESjejyE/K4oetZ9ktMkhOD3Wy0Z/5tUBhAUSXggkX2jlfQIYw/bjhkohiDCKQuWw7eFGGmSDkghJ57iZRmKDey+ffmlPBUBnQGBc
-          F3obHLkGRERHbyXwlSHBzBnpUkBWvwu3d/6+/sCyzotUv/d7tiHQlnQsJcbDf2WXjZvnHy2OFhpPavigcMRuFIivDB9YRGFGWniw
-          MDfB5E+9uSEBeSLUducWKzIcnlBblfrcyEXTEP5s99wItTVIxTorAVo4kgwU8cPHE3WX2+wgHY5JRTXpj5AYM9PUjhCMzzzUnYSU
-          QB/BU3NJHreWfBFBoLxqP7MKLjpJn9QRL2+6saJy7CqEwrPCov95xzhWK+EXiI2N3BMxG5X+na0iYlkQYZw0Kq26drZZi0Pxjve1
-          LdUqWpuqBNZR7C+B1n+gi4AIFzA9GImzg2Bry+TrtMp04modIDGBHRE7OQ7fosILRW+0qAENuRxxRkc+qKIvkgVY7euJzxypmYTc
-          ByNf/pFCVAWW+PBCqxY7zsKZr5lq01l8AQqMWPMqKEjqs+lHTJqQVCEV/XS3jyrfK/OIf00fO+W1KzsXf4Z7ZjPsLUUucPoEXqxk
-          ac7PwMjdmD9IuIp77uc9VxcGhyh9Xqa3dVf3AQnsUdVixR90RVzJeNZ+X0bNnPj97itcjoZ6f29+oQzhjsP5OFOAHY8k40au/kVi
-          7tPL/8FbO9SUo2or1bSK2xEympagNRichTxD2tVQy9i8L4f4FMkXRcpRpVF2pWWMxGMyA9tarvBV4/P+DF9N0treCnnOeMXli4Ew
-          lg+3ld3VJXr1INRauQOV/dI5mg6wfXbJyKa7Uzd2d0NXLOm2NOvbKe0HOtovjm0EygQNEAljJvsk24zuU0gGfDLw7nLlIROvbfW1
-          bZLI66e5l1fFdWCEEk2AMz4amCk21I9GTqr4W/9KUof7eEUF5Sqwm+mzhIZ7ZLa5EMjkTIXWBW9e9PcGspYbn/BrJIJUcWpC9kcA
-          IK7gzPYIVWb3kmwcMm0912ZKUQMbwzKdQJbUXjH+qwTyhG30O6HuCox/MYoak2SXPWhh1YUsEE/LaH68Z+MfETHJKxFyKw74O0+a
-          JnoXVlOjps3q8wLSci7UmYeB69fZ5cFANgzw5WJgrkzRzNM0IYvkdAriK+ydnyVefUz9TwsDzQJq21xR+ieb04HfzHE/HH0ZNIc/
-          VM2Ox7mN3i10HyQSkl3GSkbK938TDW8jycaE8hlnAJ8cycKHToGfY0SbLCTDY2v0ns2DU5kcRsBHMULLL5T1mkkTD98D1JcWcXxu
-          6c8JC6xa7SaYnctFXqSkjL1Wd3ifhX52N+kCx4BZuas/L20SE4JCcG2UipE6UOYYM8BP6DIdmuswAhrAqgu67UHylyL4XQs332zj
-          6yeBg+Cnkl+kBIF5cJ+qaktgxEA1Z1qWWeecxInUQbhveAGs6mJ+I4jOvEbvG2uZbJDi5OSdk387jO3CJpvjDHazwdGob8eMcjeN
-          hRu6W8HbMwsXtwJYrMrb07nV+WN9IKI36GfyHDfySAricONlgcmTklvnIX7VClkejSaOsE21oHwKJo7vrJ2T4dEAoS2LYu4mFurN
-          NN59or3A9fDoupgh5NZAyTN00CsM1IvdvBjocDg2OLDaGW7eslC0QLYaE+nIB0h9c2QPcYnVhoTebthZse+Y/RAQvERCszWo3azq
-          fSoYoPutsUEaR52sp7d1qIjK/4zhWp29PIt4PRIb88QGXg+6UQlj4/7AvkEx0beCtHEin3AW9mw/daLUrIz9Ptg3Jr4ajD5BuA+C
-          QTi2I3uZ9bxkEiv0zT4pqkV/qA81SAdumk1Rcppr/nXgj4NL0WH5miU4LrWh0vGXVeWXSQLL00KK865AMx7TIg8twE3rHN7d38W4
-          yvXAiEn+p34g5Zpys2wDZS3IhWTLJ24ujwFX/5joQL6oefmQTAsVduXnsZYPHie0A6TsfkXvcoAnev7IjPTfyjNEAAjPMb5+Sxod
-          7/tWAPLjjeCWPJQuVb3DpDl2R8cQqxOOWzoY3pTjHjHTcuVzzkJVjIZirg0KaYXSGhnjchK/4es4NgMVobg4Lo429w1kbgG8PubT
-          BpdlxrHf6IaNIMll1Aqh5SfzueYtBBdVbS0iv+pP0yZrVWsyM0OVzuzU0rRV+1EzD5ERcx66ZmWOo0Be4oBd6f3n6dTI2v+zkS3N
-          DFEIiCfN/dIhDl3HmbMNVpSSPNAW3xSEsUBWrcQHx7lI+LiRZ8+O4NfqJuuWIU+j9AAP8DIaDkG4d9RbDpJekjChQSHKqj77YI4D
-          plvGPOUjpdk8r4pUK1NCZ0Xoyudpw3cir9PPaX4TFW34JV8iqeaXOosTCwhlBds1f0aKlut3tQqjre7CrOC3SJpBnBT93hfdVteI
-          QBEgs1V7r54faLvgDAZcBOao4D91HhXCgXC14Ra/FTYd+felZ0ldudSoS+sTPM3mo9xldwNmTIjnFlhNIfUNJ/Fma98QVdPEhdiG
-          OfefaegFVapM/Vw6RkJV0fG3sE6FO7QVSbAGBM742Xzqzckbz2A1aLrjEuCHzJs1jmXqNGrz6ed3FeCup8CgKgCD7ymQlOKkRwAB
-          vPIBgIAP0f0cbrHEZ/sCAAAAAARZWg==
-          """
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.enableJetifier=true
+          kotlin.code.style=official
+          EOF
 
-          raw = lzma.decompress(base64.b64decode("".join(PAYLOAD.split())))
-          with tarfile.open(fileobj=io.BytesIO(raw), mode="r:*") as tf:
-              tf.extractall(".")
-          print("Unpacked TapPulse v4.3 project successfully!")
-          PYEOF
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "VoxaAssistant"
+          include(":app")
+          EOF
 
-      - name: Download Official MediaPipe Hand Landmarker AI Model
-        run: |
-          mkdir -p app/src/main/assets
-          curl -fSL "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" \
-            -o app/src/main/assets/hand_landmarker.task
-          ls -lh app/src/main/assets/hand_landmarker.task
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.gryxcell.voxa"
+              compileSdk = 34
+
+              defaultConfig {
+                  applicationId = "com.gryxcell.voxa"
+                  minSdk = 28
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:tools="http://schemas.android.com/tools">
+
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.CALL_PHONE" />
+              <uses-permission android:name="android.permission.READ_CONTACTS" />
+              <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+              <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+                  tools:ignore="QueryAllPackagesPermission" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@android:drawable/ic_btn_speak_now"
+                  android:label="Voxa Assistant"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".VoxaService"
+                      android:exported="false"
+                      android:foregroundServiceType="microphone" />
+
+                  <service
+                      android:name=".VoxaAccessibilityService"
+                      android:exported="true"
+                      android:label="Voxa Phone Controller"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice.accessibilityservice"
+                          android:resource="@xml/accessibility_service_config" />
+                  </service>
+
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/xml/accessibility_service_config.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagRequestFilterKeyEvents"
+              android:canPerformGestures="true"
+              android:canRequestFilterKeyEvents="true"
+              android:canRetrieveWindowContent="true"
+              android:description="@string/app_name"
+              android:notificationTimeout="100" />
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">Voxa Assistant</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/PatternLockView.kt
+          package com.gryxcell.voxa
+
+          import android.content.Context
+          import android.graphics.Canvas
+          import android.graphics.Color
+          import android.graphics.Paint
+          import android.graphics.PointF
+          import android.view.MotionEvent
+          import android.view.View
+          import kotlin.math.hypot
+
+          class PatternLockView(context: Context) : View(context) {
+
+              private val dots = Array(9) { PointF() }
+              private val selected = mutableListOf<Int>()
+              private var touchPoint: PointF? = null
+              var onPatternFinished: ((List<Int>) -> Unit)? = null
+
+              private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  color = Color.parseColor("#475569")
+                  style = Paint.Style.FILL
+              }
+              private val activeDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  color = Color.parseColor("#38BDF8")
+                  style = Paint.Style.FILL
+              }
+              private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  color = Color.parseColor("#38BDF8")
+                  strokeWidth = 10f
+                  style = Paint.Style.STROKE
+                  strokeCap = Paint.Cap.ROUND
+                  strokeJoin = Paint.Join.ROUND
+              }
+
+              fun clearPattern() {
+                  selected.clear()
+                  touchPoint = null
+                  invalidate()
+              }
+
+              override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                  val size = MeasureSpec.getSize(widthMeasureSpec).coerceAtMost(720)
+                  setMeasuredDimension(size, size)
+              }
+
+              override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+                  val cellW = w / 3f
+                  val cellH = h / 3f
+                  for (i in 0 until 9) {
+                      dots[i].set((i % 3 + 0.5f) * cellW, (i / 3 + 0.5f) * cellH)
+                  }
+              }
+
+              override fun onDraw(canvas: Canvas) {
+                  super.onDraw(canvas)
+                  canvas.drawColor(Color.parseColor("#111827"))
+
+                  if (selected.isNotEmpty()) {
+                      for (i in 0 until selected.size - 1) {
+                          val p1 = dots[selected[i]]
+                          val p2 = dots[selected[i + 1]]
+                          canvas.drawLine(p1.x, p1.y, p2.x, p2.y, linePaint)
+                      }
+                      touchPoint?.let { tp ->
+                          val last = dots[selected.last()]
+                          canvas.drawLine(last.x, last.y, tp.x, tp.y, linePaint)
+                      }
+                  }
+
+                  for (i in 0 until 9) {
+                      val p = dots[i]
+                      val isHit = selected.contains(i)
+                      canvas.drawCircle(p.x, p.y, if (isHit) 26f else 18f, if (isHit) activeDotPaint else dotPaint)
+                  }
+              }
+
+              override fun onTouchEvent(event: MotionEvent): Boolean {
+                  parent?.requestDisallowInterceptTouchEvent(true)
+                  when (event.action) {
+                      MotionEvent.ACTION_DOWN -> {
+                          selected.clear()
+                          touchPoint = PointF(event.x, event.y)
+                          checkHit(event.x, event.y)
+                          invalidate()
+                          return true
+                      }
+                      MotionEvent.ACTION_MOVE -> {
+                          touchPoint = PointF(event.x, event.y)
+                          checkHit(event.x, event.y)
+                          invalidate()
+                          return true
+                      }
+                      MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                          touchPoint = null
+                          invalidate()
+                          if (selected.size >= 4) {
+                              onPatternFinished?.invoke(selected.toList())
+                          }
+                          return true
+                      }
+                  }
+                  return super.onTouchEvent(event)
+              }
+
+              private fun checkHit(x: Float, y: Float) {
+                  val hitRadius = width / 7.5f
+                  for (i in 0 until 9) {
+                      if (!selected.contains(i) && hypot(x - dots[i].x, y - dots[i].y) <= hitRadius) {
+                          selected.add(i)
+                      }
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/VoicePrintGate.kt
+          package com.gryxcell.voxa
+
+          import android.annotation.SuppressLint
+          import android.content.Context
+          import android.media.AudioFormat
+          import android.media.AudioRecord
+          import android.media.MediaRecorder
+          import kotlin.math.PI
+          import kotlin.math.cos
+          import kotlin.math.ln
+          import kotlin.math.sin
+          import kotlin.math.sqrt
+
+          object VoicePrintGate {
+              private const val PREFS = "voxa_prefs"
+              private const val KEY_PRINT = "voice_print_vector"
+              private const val KEY_LOCK_ENABLED = "voice_lock_enabled"
+              private const val KEY_PATTERN = "saved_unlock_pattern"
+              private const val SAMPLE_RATE = 16000
+              private const val BANDS = 24
+
+              fun savePattern(context: Context, nodes: List<Int>) {
+                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .edit().putString(KEY_PATTERN, nodes.joinToString(",")).apply()
+              }
+
+              fun getPattern(context: Context): List<Int> {
+                  val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getString(KEY_PATTERN, null) ?: return emptyList()
+                  return raw.split(",").mapNotNull { it.toIntOrNull() }
+              }
+
+              fun isVoiceLockEnabled(context: Context): Boolean =
+                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getBoolean(KEY_LOCK_ENABLED, false)
+
+              fun setVoiceLockEnabled(context: Context, enabled: Boolean) {
+                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .edit().putBoolean(KEY_LOCK_ENABLED, enabled).apply()
+              }
+
+              fun isEnrolled(context: Context): Boolean =
+                  !context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getString(KEY_PRINT, null).isNullOrBlank()
+
+              fun saveEnrolledProfile(context: Context, vectors: List<FloatArray>) {
+                  if (vectors.isEmpty()) return
+                  val avg = FloatArray(BANDS)
+                  for (v in vectors) {
+                      for (i in 0 until BANDS) avg[i] += v[i] / vectors.size
+                  }
+                  val serialized = normalize(avg).joinToString(",")
+                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .edit().putString(KEY_PRINT, serialized).apply()
+              }
+
+              fun getEnrolledProfile(context: Context): FloatArray? {
+                  val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getString(KEY_PRINT, null) ?: return null
+                  val parts = raw.split(",")
+                  if (parts.size != BANDS) return null
+                  return FloatArray(BANDS) { parts[it].toFloatOrNull() ?: 0f }
+              }
+
+              @SuppressLint("MissingPermission")
+              fun captureVoiceVector(durationMs: Int = 1800): FloatArray? {
+                  val totalSamples = (SAMPLE_RATE * durationMs) / 1000
+                  val minBuf = AudioRecord.getMinBufferSize(
+                      SAMPLE_RATE,
+                      AudioFormat.CHANNEL_IN_MONO,
+                      AudioFormat.ENCODING_PCM_16BIT
+                  )
+                  if (minBuf <= 0) return null
+
+                  val recorder = AudioRecord(
+                      MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                      SAMPLE_RATE,
+                      AudioFormat.CHANNEL_IN_MONO,
+                      AudioFormat.ENCODING_PCM_16BIT,
+                      maxOf(minBuf, totalSamples * 2)
+                  )
+                  if (recorder.state != AudioRecord.STATE_INITIALIZED) return null
+
+                  val pcm = ShortArray(totalSamples)
+                  return try {
+                      recorder.startRecording()
+                      var offset = 0
+                      while (offset < totalSamples) {
+                          val read = recorder.read(pcm, offset, minOf(1024, totalSamples - offset))
+                          if (read <= 0) break
+                          offset += read
+                      }
+                      recorder.stop()
+                      extractSpectralSignature(pcm, offset)
+                  } catch (_: Exception) {
+                      null
+                  } finally {
+                      recorder.release()
+                  }
+              }
+
+              fun verifySpeaker(context: Context, sampleVector: FloatArray?, threshold: Float = 0.86f): Boolean {
+                  if (!isVoiceLockEnabled(context)) return true
+                  val enrolled = getEnrolledProfile(context) ?: return true
+                  if (sampleVector == null) return false
+                  return cosineSimilarity(enrolled, sampleVector) >= threshold
+              }
+
+              private fun extractSpectralSignature(pcm: ShortArray, length: Int): FloatArray? {
+                  val frameSize = 512
+                  if (length < frameSize) return null
+                  val bands = FloatArray(BANDS)
+                  var activeFrames = 0
+                  var pos = 0
+
+                  while (pos + frameSize <= length) {
+                      var energy = 0.0
+                      for (i in 0 until frameSize) {
+                          val s = pcm[pos + i] / 32768.0
+                          energy += s * s
+                      }
+                      if (sqrt(energy / frameSize) > 0.015) {
+                          activeFrames++
+                          for (b in 0 until BANDS) {
+                              val freq = 120.0 * Math.pow(32.0, b.toDouble() / BANDS)
+                              var real = 0.0
+                              var imag = 0.0
+                              val step = 2.0 * PI * freq / SAMPLE_RATE
+                              for (n in 0 until frameSize) {
+                                  val window = 0.54 - 0.46 * cos(2.0 * PI * n / (frameSize - 1))
+                                  val sample = (pcm[pos + n] / 32768.0) * window
+                                  val angle = step * n
+                                  real += sample * cos(angle)
+                                  imag -= sample * sin(angle)
+                              }
+                              bands[b] += ln(1.0 + sqrt(real * real + imag * imag)).toFloat()
+                          }
+                      }
+                      pos += frameSize / 2
+                  }
+
+                  if (activeFrames < 3) return null
+                  for (b in 0 until BANDS) bands[b] /= activeFrames
+                  return normalize(bands)
+              }
+
+              private fun normalize(v: FloatArray): FloatArray {
+                  var sumSq = 0f
+                  for (x in v) sumSq += x * x
+                  val norm = sqrt(sumSq.toDouble()).toFloat().coerceAtLeast(1e-6f)
+                  return FloatArray(v.size) { v[it] / norm }
+              }
+
+              private fun cosineSimilarity(a: FloatArray, b: FloatArray): Float {
+                  var dot = 0f
+                  for (i in a.indices) dot += a[i] * b[i]
+                  return dot
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/VoxaAccessibilityService.kt
+          package com.gryxcell.voxa
+
+          import android.accessibilityservice.AccessibilityService
+          import android.accessibilityservice.GestureDescription
+          import android.content.Context
+          import android.graphics.Path
+          import android.media.AudioManager
+          import android.os.Handler
+          import android.os.Looper
+          import android.os.PowerManager
+          import android.view.KeyEvent
+          import android.view.accessibility.AccessibilityEvent
+          import android.view.accessibility.AccessibilityNodeInfo
+          import android.widget.Toast
+
+          class VoxaAccessibilityService : AccessibilityService() {
+
+              companion object {
+                  @Volatile
+                  var instance: VoxaAccessibilityService? = null
+              }
+
+              private val handler = Handler(Looper.getMainLooper())
+              private var lastVolDownTime = 0L
+
+              override fun onServiceConnected() {
+                  super.onServiceConnected()
+                  instance = this
+              }
+
+              override fun onDestroy() {
+                  super.onDestroy()
+                  instance = null
+              }
+
+              override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+              override fun onInterrupt() {}
+
+              override fun onKeyEvent(event: KeyEvent?): Boolean {
+                  if (event?.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event.action == KeyEvent.ACTION_DOWN) {
+                      val now = System.currentTimeMillis()
+                      if (now - lastVolDownTime < 450L) {
+                          val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                          if (audioManager.mode == AudioManager.MODE_IN_CALL ||
+                              audioManager.mode == AudioManager.MODE_IN_COMMUNICATION
+                          ) {
+                              val newMute = !audioManager.isMicrophoneMute
+                              audioManager.isMicrophoneMute = newMute
+                              Toast.makeText(
+                                  this,
+                                  if (newMute) "Call Mic Muted" else "Call Mic Unmuted",
+                                  Toast.LENGTH_SHORT
+                              ).show()
+                              lastVolDownTime = 0L
+                              return true
+                          }
+                      }
+                      lastVolDownTime = now
+                  }
+                  return super.onKeyEvent(event)
+              }
+
+              fun lockScreen(): Boolean = performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+              fun goHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
+              fun goBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
+
+              fun scrollNextReel() {
+                  val dm = resources.displayMetrics
+                  swipe(dm.widthPixels * 0.5f, dm.heightPixels * 0.78f, dm.widthPixels * 0.5f, dm.heightPixels * 0.22f, 260L)
+              }
+
+              fun scrollPreviousReel() {
+                  val dm = resources.displayMetrics
+                  swipe(dm.widthPixels * 0.5f, dm.heightPixels * 0.25f, dm.widthPixels * 0.5f, dm.heightPixels * 0.78f, 260L)
+              }
+
+              @Suppress("DEPRECATION")
+              fun unlockWithPattern(nodes: List<Int>, swipeUpFirst: Boolean = true) {
+                  if (nodes.size < 4) return
+                  val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                  val wl = pm.newWakeLock(
+                      PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                      "voxa:unlock"
+                  )
+                  wl.acquire(4000L)
+
+                  val dm = resources.displayMetrics
+                  if (swipeUpFirst) {
+                      swipe(dm.widthPixels * 0.5f, dm.heightPixels * 0.85f, dm.widthPixels * 0.5f, dm.heightPixels * 0.25f, 250L)
+                  }
+
+                  handler.postDelayed({
+                      drawPatternGesture(nodes)
+                  }, if (swipeUpFirst) 650L else 200L)
+              }
+
+              private fun drawPatternGesture(nodes: List<Int>) {
+                  val dm = resources.displayMetrics
+                  val gridWidth = dm.widthPixels * 0.62f
+                  val leftX = (dm.widthPixels - gridWidth) / 2f
+                  val topY = dm.heightPixels * 0.50f
+                  val step = gridWidth / 2f
+
+                  val path = Path()
+                  nodes.forEachIndexed { idx, node ->
+                      val col = node % 3
+                      val row = node / 3
+                      val x = leftX + col * step
+                      val y = topY + row * step
+                      if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                  }
+                  val stroke = GestureDescription.StrokeDescription(path, 0L, 750L)
+                  dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+              }
+
+              private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) {
+                  val path = Path().apply {
+                      moveTo(x1, y1)
+                      lineTo(x2, y2)
+                  }
+                  val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
+                  dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+              }
+
+              fun clickNodeByText(targetText: String): Boolean {
+                  val root = rootInActiveWindow ?: return false
+                  val matches = root.findAccessibilityNodeInfosByText(targetText)
+                  for (node in matches) {
+                      if (clickSelfOrParent(node)) return true
+                  }
+                  return false
+              }
+
+              private fun clickSelfOrParent(node: AccessibilityNodeInfo?): Boolean {
+                  var current = node
+                  while (current != null) {
+                      if (current.isClickable) return current.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                      current = current.parent
+                  }
+                  return false
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/CommandExecutor.kt
+          package com.gryxcell.voxa
+
+          import android.Manifest
+          import android.annotation.SuppressLint
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.hardware.camera2.CameraManager
+          import android.net.Uri
+          import android.os.Build
+          import android.provider.ContactsContract
+          import android.provider.Settings
+          import android.telecom.TelecomManager
+          import androidx.core.content.ContextCompat
+
+          class CommandExecutor(private val context: Context) {
+
+              fun execute(rawCommand: String): String {
+                  val cmd = rawCommand.trim().lowercase()
+                  if (cmd.isEmpty()) return "I didn't catch a command."
+
+                  return when {
+                      cmd.contains("flashlight") || cmd.contains("torch") -> {
+                          setFlashlight(!cmd.contains("off") && !cmd.contains("stop"))
+                      }
+
+                      cmd.contains("unlock") || cmd.contains("draw pattern") -> {
+                          val pattern = VoicePrintGate.getPattern(context)
+                          val svc = VoxaAccessibilityService.instance
+                          when {
+                              svc == null -> "Enable Voxa Accessibility first."
+                              pattern.size < 4 -> "Save your pattern inside the Voxa app first."
+                              else -> {
+                                  svc.unlockWithPattern(pattern, swipeUpFirst = cmd.contains("unlock"))
+                                  "Attempting pattern unlock."
+                              }
+                          }
+                      }
+
+                      cmd.contains("lock phone") || cmd.contains("lock screen") || cmd == "lock" -> {
+                          val svc = VoxaAccessibilityService.instance
+                          if (svc != null && svc.lockScreen()) "Locking phone."
+                          else "Enable Voxa Accessibility first."
+                      }
+
+                      cmd.contains("scroll up") || cmd.contains("previous reel") || cmd.contains("go up") -> {
+                          val svc = VoxaAccessibilityService.instance
+                          if (svc != null) { svc.scrollPreviousReel(); "Scrolled up." }
+                          else "Enable Voxa Accessibility to scroll."
+                      }
+
+                      cmd.contains("scroll") || cmd.contains("next reel") || cmd.contains("swipe") -> {
+                          val svc = VoxaAccessibilityService.instance
+                          if (svc != null) { svc.scrollNextReel(); "Scrolled to next." }
+                          else "Enable Voxa Accessibility to scroll."
+                      }
+
+                      cmd == "go back" || cmd == "back" -> {
+                          VoxaAccessibilityService.instance?.goBack(); "Going back."
+                      }
+
+                      cmd == "go home" || cmd == "home screen" -> {
+                          VoxaAccessibilityService.instance?.goHome(); "Going home."
+                      }
+
+                      cmd.startsWith("tap ") || cmd.startsWith("click ") -> {
+                          val label = cmd.removePrefix("tap ").removePrefix("click ").trim()
+                          if (VoxaAccessibilityService.instance?.clickNodeByText(label) == true) "Tapped $label."
+                          else "Couldn't find $label on screen."
+                      }
+
+                      cmd.contains("answer") || cmd.contains("pick up") -> answerCall()
+
+                      cmd.contains("end call") || cmd.contains("cut call") ||
+                          cmd.contains("hang up") || cmd.contains("reject call") -> endCall()
+
+                      cmd.contains("hold call") || cmd.contains("put on hold") -> {
+                          if (VoxaAccessibilityService.instance?.clickNodeByText("Hold") == true) "Call put on hold."
+                          else "Open the call screen so I can tap Hold."
+                      }
+
+                      cmd.startsWith("call ") -> placeCall(cmd.removePrefix("call ").trim())
+
+                      cmd.contains("fingerprint") -> openFingerprintSettings()
+
+                      cmd.startsWith("open ") -> openAppByName(cmd.removePrefix("open ").trim())
+
+                      else -> "Command not recognized: $rawCommand"
+                  }
+              }
+
+              private fun setFlashlight(on: Boolean): String {
+                  return try {
+                      val cam = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+                      val id = cam.cameraIdList.firstOrNull() ?: return "No camera found."
+                      cam.setTorchMode(id, on)
+                      if (on) "Flashlight turned on." else "Flashlight turned off."
+                  } catch (e: Exception) {
+                      "Flashlight error: ${e.message}"
+                  }
+              }
+
+              private fun openAppByName(query: String): String {
+                  val pm = context.packageManager
+                  val mainIntent = Intent(Intent.ACTION_MAIN, null).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
+                  val match = pm.queryIntentActivities(mainIntent, 0).firstOrNull {
+                      it.loadLabel(pm).toString().lowercase().contains(query)
+                  } ?: return "Couldn't find an app named $query."
+
+                  val launch = pm.getLaunchIntentForPackage(match.activityInfo.packageName) ?: return "Cannot open $query."
+                  launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                  context.startActivity(launch)
+                  return "Opening ${match.loadLabel(pm)}."
+              }
+
+              @SuppressLint("MissingPermission")
+              private fun placeCall(target: String): String {
+                  if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE)
+                      != PackageManager.PERMISSION_GRANTED
+                  ) return "Grant Phone permission first."
+
+                  val digits = target.replace(Regex("[^0-9+]"), "")
+                  val number = if (digits.length >= 6) digits else findContactNumber(target)
+                      ?: return "Contact $target not found."
+
+                  val intent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$number")).apply {
+                      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                  }
+                  context.startActivity(intent)
+                  return "Calling $target."
+              }
+
+              private fun findContactNumber(nameQuery: String): String? {
+                  if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
+                      != PackageManager.PERMISSION_GRANTED
+                  ) return null
+
+                  val cursor = context.contentResolver.query(
+                      ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                      arrayOf(
+                          ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                          ContactsContract.CommonDataKinds.Phone.NUMBER
+                      ),
+                      null, null, null
+                  ) ?: return null
+
+                  cursor.use {
+                      while (it.moveToNext()) {
+                          val name = it.getString(0)?.lowercase() ?: continue
+                          if (name.contains(nameQuery.lowercase())) return it.getString(1)
+                      }
+                  }
+                  return null
+              }
+
+              @SuppressLint("MissingPermission")
+              private fun answerCall(): String {
+                  if (ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS)
+                      != PackageManager.PERMISSION_GRANTED
+                  ) return "Grant Answer Calls permission first."
+
+                  val tm = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+                  @Suppress("DEPRECATION")
+                  tm.acceptRingingCall()
+                  return "Answering call."
+              }
+
+              @SuppressLint("MissingPermission")
+              private fun endCall(): String {
+                  if (ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS)
+                      != PackageManager.PERMISSION_GRANTED
+                  ) return "Grant Answer Calls permission first."
+
+                  val tm = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+                  return if (tm.endCall()) "Call ended." else "No active call to end."
+              }
+
+              private fun openFingerprintSettings(): String {
+                  val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      Intent(Settings.ACTION_BIOMETRIC_ENROLL)
+                  } else {
+                      Intent(Settings.ACTION_SECURITY_SETTINGS)
+                  }.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+
+                  return try {
+                      context.startActivity(intent)
+                      "Opened fingerprint settings."
+                  } catch (_: Exception) {
+                      context.startActivity(
+                          Intent(Settings.ACTION_SECURITY_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                      )
+                      "Opened security settings."
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/VoxaService.kt
+          package com.gryxcell.voxa
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.app.Service
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import android.speech.RecognitionListener
+          import android.speech.RecognizerIntent
+          import android.speech.SpeechRecognizer
+          import android.speech.tts.TextToSpeech
+          import androidx.core.app.NotificationCompat
+          import java.util.Locale
+
+          class VoxaService : Service(), TextToSpeech.OnInitListener {
+
+              companion object {
+                  const val CHANNEL_ID = "voxa_listener_channel"
+                  const val NOTIF_ID = 101
+                  const val PREFS = "voxa_prefs"
+                  const val KEY_WAKE_WORD = "wake_word"
+
+                  @Volatile
+                  var isRunning = false
+              }
+
+              private val mainHandler = Handler(Looper.getMainLooper())
+              private var speechRecognizer: SpeechRecognizer? = null
+              private lateinit var executor: CommandExecutor
+              private var tts: TextToSpeech? = null
+              private var awaitingFollowUp = false
+              private var isVerifyingVoice = false
+
+              override fun onCreate() {
+                  super.onCreate()
+                  isRunning = true
+                  executor = CommandExecutor(this)
+                  tts = TextToSpeech(this, this)
+                  createNotificationChannel()
+                  startForegroundCompat(buildNotification("Listening for wake word..."))
+                  mainHandler.post { initAndListen() }
+              }
+
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
+              override fun onDestroy() {
+                  isRunning = false
+                  mainHandler.removeCallbacksAndMessages(null)
+                  speechRecognizer?.destroy()
+                  tts?.shutdown()
+                  super.onDestroy()
+              }
+
+              override fun onBind(intent: Intent?): IBinder? = null
+
+              override fun onInit(status: Int) {
+                  if (status == TextToSpeech.SUCCESS) tts?.language = Locale.US
+              }
+
+              private fun getWakeWord(): String =
+                  getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getString(KEY_WAKE_WORD, "hey voxa")
+                      ?.trim()?.lowercase()
+                      .takeUnless { it.isNullOrBlank() } ?: "hey voxa"
+
+              private fun initAndListen() {
+                  if (!isRunning || isVerifyingVoice) return
+                  speechRecognizer?.destroy()
+                  speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+                      setRecognitionListener(object : RecognitionListener {
+                          override fun onReadyForSpeech(params: Bundle?) {}
+                          override fun onBeginningOfSpeech() {}
+                          override fun onRmsChanged(rmsdB: Float) {}
+                          override fun onBufferReceived(buffer: ByteArray?) {}
+                          override fun onEndOfSpeech() {}
+                          override fun onPartialResults(partialResults: Bundle?) {}
+                          override fun onEvent(eventType: Int, params: Bundle?) {}
+                          override fun onError(error: Int) { scheduleRestart(600L) }
+
+                          override fun onResults(results: Bundle?) {
+                              val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                  ?.firstOrNull()?.trim()?.lowercase().orEmpty()
+                              if (heard.isNotEmpty()) handleHeardPhrase(heard) else scheduleRestart(400L)
+                          }
+                      })
+                  }
+
+                  val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                      putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                      putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                      putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+                      putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+                      putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 4000L)
+                  }
+
+                  try {
+                      speechRecognizer?.startListening(intent)
+                  } catch (_: Exception) {
+                      scheduleRestart(1000L)
+                  }
+              }
+
+              private fun handleHeardPhrase(heard: String) {
+                  val wake = getWakeWord()
+                  val shortWake = wake.removePrefix("hey ").trim()
+
+                  val commandToRun: String? = when {
+                      awaitingFollowUp -> {
+                          awaitingFollowUp = false
+                          heard
+                      }
+                      heard.contains(wake) -> heard.substringAfter(wake).trim()
+                      shortWake.length >= 3 && heard.startsWith(shortWake) -> heard.removePrefix(shortWake).trim()
+                      else -> null
+                  }
+
+                  if (commandToRun == null) {
+                      scheduleRestart(300L)
+                      return
+                  }
+
+                  if (commandToRun.isEmpty()) {
+                      awaitingFollowUp = true
+                      speakAndRestart("Yes, I'm listening.", 1300L)
+                      return
+                  }
+
+                  if (VoicePrintGate.isVoiceLockEnabled(this) && VoicePrintGate.isEnrolled(this)) {
+                      verifyThenExecute(commandToRun)
+                  } else {
+                      speakAndRestart(executor.execute(commandToRun), 1600L)
+                  }
+              }
+
+              private fun verifyThenExecute(command: String) {
+                  isVerifyingVoice = true
+                  speechRecognizer?.destroy()
+                  speechRecognizer = null
+                  speak("Confirm voice.")
+
+                  Thread {
+                      Thread.sleep(700L)
+                      val allowed = VoicePrintGate.verifySpeaker(this, VoicePrintGate.captureVoiceVector(1400))
+                      mainHandler.post {
+                          isVerifyingVoice = false
+                          if (allowed) speakAndRestart(executor.execute(command), 1600L)
+                          else speakAndRestart("Voice not recognized.", 1400L)
+                      }
+                  }.start()
+              }
+
+              private fun speak(text: String) {
+                  tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "voxa_tts")
+              }
+
+              private fun speakAndRestart(text: String, delayMs: Long) {
+                  speak(text)
+                  scheduleRestart(delayMs)
+              }
+
+              private fun scheduleRestart(delayMs: Long) {
+                  mainHandler.removeCallbacksAndMessages(null)
+                  mainHandler.postDelayed({ initAndListen() }, delayMs)
+              }
+
+              private fun createNotificationChannel() {
+                  val manager = getSystemService(NotificationManager::class.java)
+                  manager.createNotificationChannel(
+                      NotificationChannel(CHANNEL_ID, "Voxa Voice Listener", NotificationManager.IMPORTANCE_LOW)
+                  )
+              }
+
+              private fun buildNotification(status: String): Notification {
+                  val openIntent = PendingIntent.getActivity(
+                      this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+                  )
+                  return NotificationCompat.Builder(this, CHANNEL_ID)
+                      .setContentTitle("Voxa Assistant Active")
+                      .setContentText(status)
+                      .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                      .setContentIntent(openIntent)
+                      .setOngoing(true)
+                      .build()
+              }
+
+              private fun startForegroundCompat(notification: Notification) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                  } else {
+                      startForeground(NOTIF_ID, notification)
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/MainActivity.kt
+          package com.gryxcell.voxa
+
+          import android.Manifest
+          import android.content.Context
+          import android.content.Intent
+          import android.graphics.Color
+          import android.graphics.Typeface
+          import android.os.Build
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.widget.*
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.app.ActivityCompat
+          import androidx.core.content.ContextCompat
+
+          class MainActivity : AppCompatActivity() {
+
+              private lateinit var statusText: TextView
+              private lateinit var wakeWordInput: EditText
+              private lateinit var enrollStatus: TextView
+              private lateinit var patternStatus: TextView
+              private val enrollmentSamples = mutableListOf<FloatArray>()
+              private var pendingPattern: List<Int> = emptyList()
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val prefs = getSharedPreferences(VoxaService.PREFS, Context.MODE_PRIVATE)
+                  val root = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#0B1020")) }
+                  val layout = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(48, 64, 48, 80)
+                  }
+                  root.addView(layout)
+
+                  layout.addView(TextView(this).apply {
+                      text = "Voxa Voice Assistant"
+                      textSize = 24f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.WHITE)
+                  })
+
+                  statusText = TextView(this).apply {
+                      text = if (VoxaService.isRunning) "Status: Listening" else "Status: Stopped"
+                      textSize = 15f
+                      setTextColor(Color.parseColor("#7DD3FC"))
+                      setPadding(0, 12, 0, 28)
+                  }
+                  layout.addView(statusText)
+
+                  layout.addView(label("Wake Word (e.g. hey voxa / hey oppo):"))
+                  wakeWordInput = EditText(this).apply {
+                      setText(prefs.getString(VoxaService.KEY_WAKE_WORD, "hey voxa"))
+                      setTextColor(Color.WHITE)
+                      setHintTextColor(Color.GRAY)
+                  }
+                  layout.addView(wakeWordInput)
+
+                  layout.addView(actionButton("Save Wake Word") {
+                      val word = wakeWordInput.text.toString().trim().lowercase()
+                      if (word.isNotEmpty()) {
+                          prefs.edit().putString(VoxaService.KEY_WAKE_WORD, word).apply()
+                          toast("Wake word saved: $word")
+                      }
+                  })
+
+                  layout.addView(actionButton("1. Grant All Permissions") { requestAllPermissions() })
+
+                  layout.addView(actionButton("2. Enable Accessibility (Lock, Reels, Hold, Pattern)") {
+                      startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                  })
+
+                  enrollStatus = TextView(this).apply {
+                      text = if (VoicePrintGate.isEnrolled(this@MainActivity)) {
+                          "Voiceprint: Enrolled"
+                      } else {
+                          "Voiceprint: Not enrolled yet (0/3 samples)"
+                      }
+                      setTextColor(Color.parseColor("#CBD5E1"))
+                      setPadding(0, 24, 0, 8)
+                  }
+                  layout.addView(enrollStatus)
+
+                  layout.addView(actionButton("3. Record Voice Sample (Tap 3x & Speak)") {
+                      if (VoxaService.isRunning) {
+                          toast("Stop Assistant first before enrolling your voice.")
+                          return@actionButton
+                      }
+                      enrollStatus.text = "Recording sample ${enrollmentSamples.size + 1}/3... Speak now!"
+                      Thread {
+                          val vec = VoicePrintGate.captureVoiceVector(2000)
+                          runOnUiThread {
+                              if (vec != null) {
+                                  enrollmentSamples.add(vec)
+                                  if (enrollmentSamples.size >= 3) {
+                                      VoicePrintGate.saveEnrolledProfile(this, enrollmentSamples)
+                                      enrollmentSamples.clear()
+                                      enrollStatus.text = "Voiceprint: Enrolled (Ready!)"
+                                      toast("Voiceprint saved!")
+                                  } else {
+                                      enrollStatus.text = "Captured ${enrollmentSamples.size}/3 samples. Tap again."
+                                  }
+                              } else {
+                                  enrollStatus.text = "Too quiet or mic denied. Try again."
+                              }
+                          }
+                      }.start()
+                  })
+
+                  layout.addView(Switch(this).apply {
+                      text = "Only My Voice (Voice Lock)"
+                      setTextColor(Color.WHITE)
+                      isChecked = VoicePrintGate.isVoiceLockEnabled(this@MainActivity)
+                      setPadding(0, 20, 0, 20)
+                      setOnCheckedChangeListener { _, checked ->
+                          VoicePrintGate.setVoiceLockEnabled(this@MainActivity, checked)
+                      }
+                  })
+
+                  // 3x3 Pattern Recorder Section
+                  patternStatus = TextView(this).apply {
+                      val saved = VoicePrintGate.getPattern(this@MainActivity)
+                      text = if (saved.size >= 4) "Saved Pattern: ${saved.size} dots stored"
+                             else "Saved Pattern: None (Draw 4+ dots below)"
+                      setTextColor(Color.parseColor("#CBD5E1"))
+                      setPadding(0, 20, 0, 12)
+                  }
+                  layout.addView(patternStatus)
+
+                  val patternView = PatternLockView(this).apply {
+                      onPatternFinished = { nodes ->
+                          pendingPattern = nodes
+                          patternStatus.text = "Pattern drawn (${nodes.size} dots) — Tap Save Pattern"
+                      }
+                  }
+                  layout.addView(patternView)
+
+                  layout.addView(actionButton("Save Drawn Pattern") {
+                      if (pendingPattern.size >= 4) {
+                          VoicePrintGate.savePattern(this, pendingPattern)
+                          patternStatus.text = "Saved Pattern: ${pendingPattern.size} dots stored"
+                          toast("Pattern saved!")
+                      } else {
+                          toast("Draw at least 4 dots first.")
+                      }
+                  })
+
+                  layout.addView(actionButton("Clear Pattern") {
+                      pendingPattern = emptyList()
+                      patternView.clearPattern()
+                      VoicePrintGate.savePattern(this, emptyList())
+                      patternStatus.text = "Saved Pattern: Cleared"
+                  })
+
+                  layout.addView(actionButton("Start Voxa Assistant", "#2563EB") {
+                      ContextCompat.startForegroundService(this, Intent(this, VoxaService::class.java))
+                      statusText.text = "Status: Listening (${wakeWordInput.text})"
+                  })
+
+                  layout.addView(actionButton("Stop Voxa Assistant", "#DC2626") {
+                      stopService(Intent(this, VoxaService::class.java))
+                      statusText.text = "Status: Stopped"
+                  })
+
+                  setContentView(root)
+              }
+
+              private fun requestAllPermissions() {
+                  val perms = mutableListOf(
+                      Manifest.permission.RECORD_AUDIO,
+                      Manifest.permission.CAMERA,
+                      Manifest.permission.CALL_PHONE,
+                      Manifest.permission.READ_CONTACTS,
+                      Manifest.permission.ANSWER_PHONE_CALLS,
+                      Manifest.permission.READ_PHONE_STATE
+                  )
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      perms.add(Manifest.permission.POST_NOTIFICATIONS)
+                  }
+                  ActivityCompat.requestPermissions(this, perms.toTypedArray(), 200)
+              }
+
+              private fun label(text: String) = TextView(this).apply {
+                  this.text = text
+                  setTextColor(Color.parseColor("#94A3B8"))
+                  setPadding(0, 16, 0, 4)
+              }
+
+              private fun actionButton(text: String, bgHex: String = "#1E293B", onClick: () -> Unit) =
+                  Button(this).apply {
+                      this.text = text
+                      setTextColor(Color.WHITE)
+                      setBackgroundColor(Color.parseColor(bgHex))
+                      layoutParams = LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                      ).apply { setMargins(0, 14, 0, 0) }
+                      setOnClickListener { onClick() }
+                  }
+
+              private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+          }
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
           distribution: 'temurin'
+          java-version: '17'
 
-      - name: Setup Gradle 8.7
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Ensure Android SDK Licenses
-        run: |
-          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          fi
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
 
-      - name: Build TapPulse v4.3 APK
-        run: |
-          gradle assembleDebug --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk TapPulse-v4.3.apk
-          ls -lh TapPulse-v4.3.apk
-
-      - name: Upload TapPulse v4.3 APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TapPulse-v4.3-APK
-          path: TapPulse-v4.3.apk
+          name: Voxa-Assistant-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
