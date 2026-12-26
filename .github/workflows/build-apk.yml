@@ -1,4 +1,4 @@
-name: Build Voxa APK
+name: Build Hey Siri APK
 
 on:
   push:
@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Generate Complete Voxa Android Project
+      - name: Generate Complete Hey Siri Android Project
         run: |
           mkdir -p app/src/main/java/com/gryxcell/voxa app/src/main/res/xml app/src/main/res/values
 
@@ -35,7 +35,7 @@ jobs:
                   mavenCentral()
               }
           }
-          rootProject.name = "VoxaAssistant"
+          rootProject.name = "HeySiriAssistant"
           include(":app")
           EOF
 
@@ -60,8 +60,8 @@ jobs:
                   applicationId = "com.gryxcell.voxa"
                   minSdk = 28
                   targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.0"
+                  versionCode = 2
+                  versionName = "1.1"
               }
 
               buildTypes {
@@ -100,6 +100,7 @@ jobs:
               <uses-permission android:name="android.permission.READ_PHONE_STATE" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -109,13 +110,14 @@ jobs:
               <application
                   android:allowBackup="true"
                   android:icon="@android:drawable/ic_btn_speak_now"
-                  android:label="Voxa Assistant"
+                  android:label="Hey Siri"
                   android:supportsRtl="true"
                   android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
 
                   <activity
                       android:name=".MainActivity"
-                      android:exported="true">
+                      android:exported="true"
+                      android:launchMode="singleTop">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -130,7 +132,7 @@ jobs:
                   <service
                       android:name=".VoxaAccessibilityService"
                       android:exported="true"
-                      android:label="Voxa Phone Controller"
+                      android:label="Hey Siri Phone Controller"
                       android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
                       <intent-filter>
                           <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -159,7 +161,7 @@ jobs:
 
           cat << 'EOF' > app/src/main/res/values/strings.xml
           <resources>
-              <string name="app_name">Voxa Assistant</string>
+              <string name="app_name">Hey Siri</string>
           </resources>
           EOF
 
@@ -297,6 +299,7 @@ jobs:
               private const val PREFS = "voxa_prefs"
               private const val KEY_PRINT = "voice_print_vector"
               private const val KEY_LOCK_ENABLED = "voice_lock_enabled"
+              private const val KEY_THRESHOLD = "voice_threshold_pct"
               private const val KEY_PATTERN = "saved_unlock_pattern"
               private const val SAMPLE_RATE = 16000
               private const val BANDS = 24
@@ -319,6 +322,15 @@ jobs:
               fun setVoiceLockEnabled(context: Context, enabled: Boolean) {
                   context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                       .edit().putBoolean(KEY_LOCK_ENABLED, enabled).apply()
+              }
+
+              fun getThresholdPercent(context: Context): Int =
+                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getInt(KEY_THRESHOLD, 72)
+
+              fun setThresholdPercent(context: Context, pct: Int) {
+                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .edit().putInt(KEY_THRESHOLD, pct.coerceIn(55, 92)).apply()
               }
 
               fun isEnrolled(context: Context): Boolean =
@@ -345,7 +357,7 @@ jobs:
               }
 
               @SuppressLint("MissingPermission")
-              fun captureVoiceVector(durationMs: Int = 1800): FloatArray? {
+              fun captureVoiceVector(durationMs: Int = 2200): FloatArray? {
                   val totalSamples = (SAMPLE_RATE * durationMs) / 1000
                   val minBuf = AudioRecord.getMinBufferSize(
                       SAMPLE_RATE,
@@ -381,11 +393,17 @@ jobs:
                   }
               }
 
-              fun verifySpeaker(context: Context, sampleVector: FloatArray?, threshold: Float = 0.86f): Boolean {
-                  if (!isVoiceLockEnabled(context)) return true
-                  val enrolled = getEnrolledProfile(context) ?: return true
-                  if (sampleVector == null) return false
-                  return cosineSimilarity(enrolled, sampleVector) >= threshold
+              fun getMatchScorePercent(context: Context, sampleVector: FloatArray?): Int {
+                  val enrolled = getEnrolledProfile(context) ?: return 100
+                  if (sampleVector == null) return 0
+                  return (cosineSimilarity(enrolled, sampleVector) * 100f).toInt().coerceIn(0, 100)
+              }
+
+              fun verifySpeaker(context: Context, sampleVector: FloatArray?): Pair<Boolean, Int> {
+                  if (!isVoiceLockEnabled(context)) return true to 100
+                  val score = getMatchScorePercent(context, sampleVector)
+                  val threshold = getThresholdPercent(context)
+                  return (score >= threshold) to score
               }
 
               private fun extractSpectralSignature(pcm: ShortArray, length: Int): FloatArray? {
@@ -401,7 +419,7 @@ jobs:
                           val s = pcm[pos + i] / 32768.0
                           energy += s * s
                       }
-                      if (sqrt(energy / frameSize) > 0.015) {
+                      if (sqrt(energy / frameSize) > 0.008) {
                           activeFrames++
                           for (b in 0 until BANDS) {
                               val freq = 120.0 * Math.pow(32.0, b.toDouble() / BANDS)
@@ -421,7 +439,7 @@ jobs:
                       pos += frameSize / 2
                   }
 
-                  if (activeFrames < 3) return null
+                  if (activeFrames < 2) return null
                   for (b in 0 until BANDS) bands[b] /= activeFrames
                   return normalize(bands)
               }
@@ -524,7 +542,7 @@ jobs:
                   val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
                   val wl = pm.newWakeLock(
                       PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                      "voxa:unlock"
+                      "heysiri:unlock"
                   )
                   wl.acquire(4000L)
 
@@ -606,7 +624,7 @@ jobs:
 
               fun execute(rawCommand: String): String {
                   val cmd = rawCommand.trim().lowercase()
-                  if (cmd.isEmpty()) return "I didn't catch a command."
+                  if (cmd.isEmpty()) return "I'm listening."
 
                   return when {
                       cmd.contains("flashlight") || cmd.contains("torch") -> {
@@ -617,11 +635,11 @@ jobs:
                           val pattern = VoicePrintGate.getPattern(context)
                           val svc = VoxaAccessibilityService.instance
                           when {
-                              svc == null -> "Enable Voxa Accessibility first."
-                              pattern.size < 4 -> "Save your pattern inside the Voxa app first."
+                              svc == null -> "Enable Hey Siri Accessibility first."
+                              pattern.size < 4 -> "Save your pattern inside the app first."
                               else -> {
                                   svc.unlockWithPattern(pattern, swipeUpFirst = cmd.contains("unlock"))
-                                  "Attempting pattern unlock."
+                                  "Drawing pattern."
                               }
                           }
                       }
@@ -629,19 +647,19 @@ jobs:
                       cmd.contains("lock phone") || cmd.contains("lock screen") || cmd == "lock" -> {
                           val svc = VoxaAccessibilityService.instance
                           if (svc != null && svc.lockScreen()) "Locking phone."
-                          else "Enable Voxa Accessibility first."
+                          else "Enable Hey Siri Accessibility first."
                       }
 
                       cmd.contains("scroll up") || cmd.contains("previous reel") || cmd.contains("go up") -> {
                           val svc = VoxaAccessibilityService.instance
                           if (svc != null) { svc.scrollPreviousReel(); "Scrolled up." }
-                          else "Enable Voxa Accessibility to scroll."
+                          else "Enable Accessibility to scroll."
                       }
 
                       cmd.contains("scroll") || cmd.contains("next reel") || cmd.contains("swipe") -> {
                           val svc = VoxaAccessibilityService.instance
                           if (svc != null) { svc.scrollNextReel(); "Scrolled to next." }
-                          else "Enable Voxa Accessibility to scroll."
+                          else "Enable Accessibility to scroll."
                       }
 
                       cmd == "go back" || cmd == "back" -> {
@@ -810,13 +828,16 @@ jobs:
           class VoxaService : Service(), TextToSpeech.OnInitListener {
 
               companion object {
-                  const val CHANNEL_ID = "voxa_listener_channel"
+                  const val CHANNEL_ID = "heysiri_listener_channel"
                   const val NOTIF_ID = 101
                   const val PREFS = "voxa_prefs"
                   const val KEY_WAKE_WORD = "wake_word"
 
                   @Volatile
                   var isRunning = false
+
+                  @Volatile
+                  var lastStatus = "Listening for Hey Siri..."
               }
 
               private val mainHandler = Handler(Looper.getMainLooper())
@@ -832,7 +853,7 @@ jobs:
                   executor = CommandExecutor(this)
                   tts = TextToSpeech(this, this)
                   createNotificationChannel()
-                  startForegroundCompat(buildNotification("Listening for wake word..."))
+                  startForegroundCompat(buildNotification("Say 'Hey Siri' to open"))
                   mainHandler.post { initAndListen() }
               }
 
@@ -854,9 +875,9 @@ jobs:
 
               private fun getWakeWord(): String =
                   getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .getString(KEY_WAKE_WORD, "hey voxa")
+                      .getString(KEY_WAKE_WORD, "hey siri")
                       ?.trim()?.lowercase()
-                      .takeUnless { it.isNullOrBlank() } ?: "hey voxa"
+                      .takeUnless { it.isNullOrBlank() } ?: "hey siri"
 
               private fun initAndListen() {
                   if (!isRunning || isVerifyingVoice) return
@@ -895,35 +916,70 @@ jobs:
                   }
               }
 
-              private fun handleHeardPhrase(heard: String) {
-                  val wake = getWakeWord()
-                  val shortWake = wake.removePrefix("hey ").trim()
-
-                  val commandToRun: String? = when {
-                      awaitingFollowUp -> {
-                          awaitingFollowUp = false
-                          heard
-                      }
-                      heard.contains(wake) -> heard.substringAfter(wake).trim()
-                      shortWake.length >= 3 && heard.startsWith(shortWake) -> heard.removePrefix(shortWake).trim()
-                      else -> null
+              private fun matchWakeWord(heard: String): Pair<Boolean, String> {
+                  val custom = getWakeWord()
+                  val candidates = mutableListOf(custom)
+                  if (custom.contains("siri")) {
+                      candidates.addAll(listOf("hey siri", "hi siri", "hey seri", "hey shiri", "hey theory", "siri"))
+                  } else {
+                      val short = custom.removePrefix("hey ").trim()
+                      if (short.length >= 3) candidates.add(short)
                   }
 
-                  if (commandToRun == null) {
+                  for (w in candidates.distinct()) {
+                      if (heard.contains(w)) {
+                          return true to heard.substringAfter(w).trim()
+                      }
+                  }
+                  return false to ""
+              }
+
+              private fun openAssistantWindow() {
+                  val intent = Intent(this, MainActivity::class.java).apply {
+                      addFlags(
+                          Intent.FLAG_ACTIVITY_NEW_TASK or
+                              Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                              Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                      )
+                  }
+                  try {
+                      startActivity(intent)
+                  } catch (_: Exception) {}
+              }
+
+              private fun handleHeardPhrase(heard: String) {
+                  lastStatus = "Heard: \"$heard\""
+
+                  if (awaitingFollowUp) {
+                      awaitingFollowUp = false
+                      runWithOptionalVoiceLock(heard)
+                      return
+                  }
+
+                  val (matched, afterWake) = matchWakeWord(heard)
+                  if (!matched) {
                       scheduleRestart(300L)
                       return
                   }
 
-                  if (commandToRun.isEmpty()) {
+                  // Open the app immediately whenever "Hey Siri" is spoken
+                  openAssistantWindow()
+
+                  if (afterWake.isEmpty()) {
                       awaitingFollowUp = true
                       speakAndRestart("Yes, I'm listening.", 1300L)
-                      return
-                  }
-
-                  if (VoicePrintGate.isVoiceLockEnabled(this) && VoicePrintGate.isEnrolled(this)) {
-                      verifyThenExecute(commandToRun)
                   } else {
-                      speakAndRestart(executor.execute(commandToRun), 1600L)
+                      runWithOptionalVoiceLock(afterWake)
+                  }
+              }
+
+              private fun runWithOptionalVoiceLock(command: String) {
+                  if (VoicePrintGate.isVoiceLockEnabled(this) && VoicePrintGate.isEnrolled(this)) {
+                      verifyThenExecute(command)
+                  } else {
+                      val reply = executor.execute(command)
+                      lastStatus = reply
+                      speakAndRestart(reply, 1600L)
                   }
               }
 
@@ -931,21 +987,27 @@ jobs:
                   isVerifyingVoice = true
                   speechRecognizer?.destroy()
                   speechRecognizer = null
-                  speak("Confirm voice.")
+                  speak("Say yes.")
 
                   Thread {
-                      Thread.sleep(700L)
-                      val allowed = VoicePrintGate.verifySpeaker(this, VoicePrintGate.captureVoiceVector(1400))
+                      Thread.sleep(650L)
+                      val (allowed, score) = VoicePrintGate.verifySpeaker(this, VoicePrintGate.captureVoiceVector(2000))
                       mainHandler.post {
                           isVerifyingVoice = false
-                          if (allowed) speakAndRestart(executor.execute(command), 1600L)
-                          else speakAndRestart("Voice not recognized.", 1400L)
+                          if (allowed) {
+                              val reply = executor.execute(command)
+                              lastStatus = "$reply (Voice match: $score%)"
+                              speakAndRestart(reply, 1600L)
+                          } else {
+                              lastStatus = "Rejected (Voice match: $score%)"
+                              speakAndRestart("Voice not matched, $score percent.", 1500L)
+                          }
                       }
                   }.start()
               }
 
               private fun speak(text: String) {
-                  tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "voxa_tts")
+                  tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "heysiri_tts")
               }
 
               private fun speakAndRestart(text: String, delayMs: Long) {
@@ -961,7 +1023,7 @@ jobs:
               private fun createNotificationChannel() {
                   val manager = getSystemService(NotificationManager::class.java)
                   manager.createNotificationChannel(
-                      NotificationChannel(CHANNEL_ID, "Voxa Voice Listener", NotificationManager.IMPORTANCE_LOW)
+                      NotificationChannel(CHANNEL_ID, "Hey Siri Listener", NotificationManager.IMPORTANCE_LOW)
                   )
               }
 
@@ -970,7 +1032,7 @@ jobs:
                       this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
                   )
                   return NotificationCompat.Builder(this, CHANNEL_ID)
-                      .setContentTitle("Voxa Assistant Active")
+                      .setContentTitle("Hey Siri Active")
                       .setContentText(status)
                       .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                       .setContentIntent(openIntent)
@@ -996,6 +1058,7 @@ jobs:
           import android.content.Intent
           import android.graphics.Color
           import android.graphics.Typeface
+          import android.net.Uri
           import android.os.Build
           import android.os.Bundle
           import android.provider.Settings
@@ -1010,6 +1073,7 @@ jobs:
               private lateinit var wakeWordInput: EditText
               private lateinit var enrollStatus: TextView
               private lateinit var patternStatus: TextView
+              private lateinit var thresholdLabel: TextView
               private val enrollmentSamples = mutableListOf<FloatArray>()
               private var pendingPattern: List<Int> = emptyList()
 
@@ -1025,23 +1089,23 @@ jobs:
                   root.addView(layout)
 
                   layout.addView(TextView(this).apply {
-                      text = "Voxa Voice Assistant"
-                      textSize = 24f
+                      text = "Hey Siri"
+                      textSize = 26f
                       setTypeface(null, Typeface.BOLD)
                       setTextColor(Color.WHITE)
                   })
 
                   statusText = TextView(this).apply {
-                      text = if (VoxaService.isRunning) "Status: Listening" else "Status: Stopped"
+                      text = if (VoxaService.isRunning) "Status: ${VoxaService.lastStatus}" else "Status: Stopped"
                       textSize = 15f
                       setTextColor(Color.parseColor("#7DD3FC"))
-                      setPadding(0, 12, 0, 28)
+                      setPadding(0, 12, 0, 24)
                   }
                   layout.addView(statusText)
 
-                  layout.addView(label("Wake Word (e.g. hey voxa / hey oppo):"))
+                  layout.addView(label("Wake Word (default: hey siri):"))
                   wakeWordInput = EditText(this).apply {
-                      setText(prefs.getString(VoxaService.KEY_WAKE_WORD, "hey voxa"))
+                      setText(prefs.getString(VoxaService.KEY_WAKE_WORD, "hey siri"))
                       setTextColor(Color.WHITE)
                       setHintTextColor(Color.GRAY)
                   }
@@ -1057,7 +1121,15 @@ jobs:
 
                   layout.addView(actionButton("1. Grant All Permissions") { requestAllPermissions() })
 
-                  layout.addView(actionButton("2. Enable Accessibility (Lock, Reels, Hold, Pattern)") {
+                  layout.addView(actionButton("2. Allow Open From Background (Overlay)") {
+                      val intent = Intent(
+                          Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                          Uri.parse("package:$packageName")
+                      )
+                      startActivity(intent)
+                  })
+
+                  layout.addView(actionButton("3. Enable Accessibility (Lock, Reels, Hold, Pattern)") {
                       startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                   })
 
@@ -1072,9 +1144,9 @@ jobs:
                   }
                   layout.addView(enrollStatus)
 
-                  layout.addView(actionButton("3. Record Voice Sample (Tap 3x & Speak)") {
+                  layout.addView(actionButton("4. Record Voice Sample (Tap 3x & Say 'Yes')") {
                       if (VoxaService.isRunning) {
-                          toast("Stop Assistant first before enrolling your voice.")
+                          toast("Stop Assistant first before enrolling.")
                           return@actionButton
                       }
                       enrollStatus.text = "Recording sample ${enrollmentSamples.size + 1}/3... Speak now!"
@@ -1098,23 +1170,55 @@ jobs:
                       }.start()
                   })
 
+                  layout.addView(actionButton("Test My Voice Match %") {
+                      if (VoxaService.isRunning) {
+                          toast("Stop Assistant first to test voice match.")
+                          return@actionButton
+                      }
+                      enrollStatus.text = "Testing... Speak now!"
+                      Thread {
+                          val score = VoicePrintGate.getMatchScorePercent(this, VoicePrintGate.captureVoiceVector(2000))
+                          val req = VoicePrintGate.getThresholdPercent(this)
+                          runOnUiThread {
+                              enrollStatus.text = "Test Score: $score% (Required: $req%)"
+                          }
+                      }.start()
+                  })
+
+                  val currentPct = VoicePrintGate.getThresholdPercent(this)
+                  thresholdLabel = label("Voice Match Sensitivity: $currentPct% (Lower = fewer rejections)")
+                  layout.addView(thresholdLabel)
+
+                  layout.addView(SeekBar(this).apply {
+                      max = 35 // 55% to 90%
+                      progress = (currentPct - 55).coerceIn(0, 35)
+                      setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                          override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                              val pct = 55 + p
+                              VoicePrintGate.setThresholdPercent(this@MainActivity, pct)
+                              thresholdLabel.text = "Voice Match Sensitivity: $pct% (Lower = fewer rejections)"
+                          }
+                          override fun onStartTrackingTouch(sb: SeekBar?) {}
+                          override fun onStopTrackingTouch(sb: SeekBar?) {}
+                      })
+                  })
+
                   layout.addView(Switch(this).apply {
                       text = "Only My Voice (Voice Lock)"
                       setTextColor(Color.WHITE)
                       isChecked = VoicePrintGate.isVoiceLockEnabled(this@MainActivity)
-                      setPadding(0, 20, 0, 20)
+                      setPadding(0, 16, 0, 20)
                       setOnCheckedChangeListener { _, checked ->
                           VoicePrintGate.setVoiceLockEnabled(this@MainActivity, checked)
                       }
                   })
 
-                  // 3x3 Pattern Recorder Section
                   patternStatus = TextView(this).apply {
                       val saved = VoicePrintGate.getPattern(this@MainActivity)
                       text = if (saved.size >= 4) "Saved Pattern: ${saved.size} dots stored"
                              else "Saved Pattern: None (Draw 4+ dots below)"
                       setTextColor(Color.parseColor("#CBD5E1"))
-                      setPadding(0, 20, 0, 12)
+                      setPadding(0, 16, 0, 12)
                   }
                   layout.addView(patternStatus)
 
@@ -1143,17 +1247,29 @@ jobs:
                       patternStatus.text = "Saved Pattern: Cleared"
                   })
 
-                  layout.addView(actionButton("Start Voxa Assistant", "#2563EB") {
+                  layout.addView(actionButton("Start Hey Siri", "#2563EB") {
                       ContextCompat.startForegroundService(this, Intent(this, VoxaService::class.java))
                       statusText.text = "Status: Listening (${wakeWordInput.text})"
                   })
 
-                  layout.addView(actionButton("Stop Voxa Assistant", "#DC2626") {
+                  layout.addView(actionButton("Stop Hey Siri", "#DC2626") {
                       stopService(Intent(this, VoxaService::class.java))
                       statusText.text = "Status: Stopped"
                   })
 
                   setContentView(root)
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  if (VoxaService.isRunning) {
+                      statusText.text = "Status: ${VoxaService.lastStatus}"
+                  }
+              }
+
+              override fun onNewIntent(intent: Intent) {
+                  super.onNewIntent(intent)
+                  statusText.text = "Status: ${VoxaService.lastStatus}"
               }
 
               private fun requestAllPermissions() {
@@ -1210,5 +1326,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Voxa-Assistant-APK
+          name: Hey-Siri-Assistant-APK
           path: app/build/outputs/apk/debug/app-debug.apk
