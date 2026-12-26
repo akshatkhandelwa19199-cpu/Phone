@@ -1,3 +1,4 @@
+
 name: Build Hey Siri APK
 
 on:
@@ -9,1305 +10,215 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Generate Complete Hey Siri Android Project
+      - name: Unpack Hey Siri Android Project
         run: |
-          mkdir -p app/src/main/java/com/gryxcell/voxa app/src/main/res/xml app/src/main/res/values
-
-          cat << 'EOF' > gradle.properties
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          android.useAndroidX=true
-          android.enableJetifier=true
-          kotlin.code.style=official
-          EOF
-
-          cat << 'EOF' > settings.gradle.kts
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "HeySiriAssistant"
-          include(":app")
-          EOF
-
-          cat << 'EOF' > build.gradle.kts
-          plugins {
-              id("com.android.application") version "8.5.2" apply false
-              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
-          }
-          EOF
-
-          cat << 'EOF' > app/build.gradle.kts
-          plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-          }
-
-          android {
-              namespace = "com.gryxcell.voxa"
-              compileSdk = 34
-
-              defaultConfig {
-                  applicationId = "com.gryxcell.voxa"
-                  minSdk = 28
-                  targetSdk = 34
-                  versionCode = 2
-                  versionName = "1.1"
-              }
-
-              buildTypes {
-                  release {
-                      isMinifyEnabled = false
-                  }
-              }
-
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
-          }
-
-          dependencies {
-              implementation("androidx.core:core-ktx:1.13.1")
-              implementation("androidx.appcompat:appcompat:1.7.0")
-              implementation("com.google.android.material:material:1.12.0")
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:tools="http://schemas.android.com/tools">
-
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.CAMERA" />
-              <uses-permission android:name="android.permission.CALL_PHONE" />
-              <uses-permission android:name="android.permission.READ_CONTACTS" />
-              <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
-              <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
-                  tools:ignore="QueryAllPackagesPermission" />
-
-              <application
-                  android:allowBackup="true"
-                  android:icon="@android:drawable/ic_btn_speak_now"
-                  android:label="Hey Siri"
-                  android:supportsRtl="true"
-                  android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
-
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:launchMode="singleTop">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-
-                  <service
-                      android:name=".VoxaService"
-                      android:exported="false"
-                      android:foregroundServiceType="microphone" />
-
-                  <service
-                      android:name=".VoxaAccessibilityService"
-                      android:exported="true"
-                      android:label="Hey Siri Phone Controller"
-                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-                      <intent-filter>
-                          <action android:name="android.accessibilityservice.AccessibilityService" />
-                      </intent-filter>
-                      <meta-data
-                          android:name="android.accessibilityservice.accessibilityservice"
-                          android:resource="@xml/accessibility_service_config" />
-                  </service>
-
-              </application>
-          </manifest>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/xml/accessibility_service_config.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
-              android:accessibilityFeedbackType="feedbackGeneric"
-              android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagRequestFilterKeyEvents"
-              android:canPerformGestures="true"
-              android:canRequestFilterKeyEvents="true"
-              android:canRetrieveWindowContent="true"
-              android:description="@string/app_name"
-              android:notificationTimeout="100" />
-          EOF
-
-          cat << 'EOF' > app/src/main/res/values/strings.xml
-          <resources>
-              <string name="app_name">Hey Siri</string>
-          </resources>
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/PatternLockView.kt
-          package com.gryxcell.voxa
-
-          import android.content.Context
-          import android.graphics.Canvas
-          import android.graphics.Color
-          import android.graphics.Paint
-          import android.graphics.PointF
-          import android.view.MotionEvent
-          import android.view.View
-          import kotlin.math.hypot
-
-          class PatternLockView(context: Context) : View(context) {
-
-              private val dots = Array(9) { PointF() }
-              private val selected = mutableListOf<Int>()
-              private var touchPoint: PointF? = null
-              var onPatternFinished: ((List<Int>) -> Unit)? = null
-
-              private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                  color = Color.parseColor("#475569")
-                  style = Paint.Style.FILL
-              }
-              private val activeDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                  color = Color.parseColor("#38BDF8")
-                  style = Paint.Style.FILL
-              }
-              private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                  color = Color.parseColor("#38BDF8")
-                  strokeWidth = 10f
-                  style = Paint.Style.STROKE
-                  strokeCap = Paint.Cap.ROUND
-                  strokeJoin = Paint.Join.ROUND
-              }
-
-              fun clearPattern() {
-                  selected.clear()
-                  touchPoint = null
-                  invalidate()
-              }
-
-              override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                  val size = MeasureSpec.getSize(widthMeasureSpec).coerceAtMost(720)
-                  setMeasuredDimension(size, size)
-              }
-
-              override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-                  val cellW = w / 3f
-                  val cellH = h / 3f
-                  for (i in 0 until 9) {
-                      dots[i].set((i % 3 + 0.5f) * cellW, (i / 3 + 0.5f) * cellH)
-                  }
-              }
-
-              override fun onDraw(canvas: Canvas) {
-                  super.onDraw(canvas)
-                  canvas.drawColor(Color.parseColor("#111827"))
-
-                  if (selected.isNotEmpty()) {
-                      for (i in 0 until selected.size - 1) {
-                          val p1 = dots[selected[i]]
-                          val p2 = dots[selected[i + 1]]
-                          canvas.drawLine(p1.x, p1.y, p2.x, p2.y, linePaint)
-                      }
-                      touchPoint?.let { tp ->
-                          val last = dots[selected.last()]
-                          canvas.drawLine(last.x, last.y, tp.x, tp.y, linePaint)
-                      }
-                  }
-
-                  for (i in 0 until 9) {
-                      val p = dots[i]
-                      val isHit = selected.contains(i)
-                      canvas.drawCircle(p.x, p.y, if (isHit) 26f else 18f, if (isHit) activeDotPaint else dotPaint)
-                  }
-              }
-
-              override fun onTouchEvent(event: MotionEvent): Boolean {
-                  parent?.requestDisallowInterceptTouchEvent(true)
-                  when (event.action) {
-                      MotionEvent.ACTION_DOWN -> {
-                          selected.clear()
-                          touchPoint = PointF(event.x, event.y)
-                          checkHit(event.x, event.y)
-                          invalidate()
-                          return true
-                      }
-                      MotionEvent.ACTION_MOVE -> {
-                          touchPoint = PointF(event.x, event.y)
-                          checkHit(event.x, event.y)
-                          invalidate()
-                          return true
-                      }
-                      MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                          touchPoint = null
-                          invalidate()
-                          if (selected.size >= 4) {
-                              onPatternFinished?.invoke(selected.toList())
-                          }
-                          return true
-                      }
-                  }
-                  return super.onTouchEvent(event)
-              }
-
-              private fun checkHit(x: Float, y: Float) {
-                  val hitRadius = width / 7.5f
-                  for (i in 0 until 9) {
-                      if (!selected.contains(i) && hypot(x - dots[i].x, y - dots[i].y) <= hitRadius) {
-                          selected.add(i)
-                      }
-                  }
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/VoicePrintGate.kt
-          package com.gryxcell.voxa
-
-          import android.annotation.SuppressLint
-          import android.content.Context
-          import android.media.AudioFormat
-          import android.media.AudioRecord
-          import android.media.MediaRecorder
-          import kotlin.math.PI
-          import kotlin.math.cos
-          import kotlin.math.ln
-          import kotlin.math.sin
-          import kotlin.math.sqrt
-
-          object VoicePrintGate {
-              private const val PREFS = "voxa_prefs"
-              private const val KEY_PRINT = "voice_print_vector"
-              private const val KEY_LOCK_ENABLED = "voice_lock_enabled"
-              private const val KEY_THRESHOLD = "voice_threshold_pct"
-              private const val KEY_PATTERN = "saved_unlock_pattern"
-              private const val SAMPLE_RATE = 16000
-              private const val BANDS = 24
-
-              fun savePattern(context: Context, nodes: List<Int>) {
-                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .edit().putString(KEY_PATTERN, nodes.joinToString(",")).apply()
-              }
-
-              fun getPattern(context: Context): List<Int> {
-                  val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .getString(KEY_PATTERN, null) ?: return emptyList()
-                  return raw.split(",").mapNotNull { it.toIntOrNull() }
-              }
-
-              fun isVoiceLockEnabled(context: Context): Boolean =
-                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .getBoolean(KEY_LOCK_ENABLED, false)
-
-              fun setVoiceLockEnabled(context: Context, enabled: Boolean) {
-                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .edit().putBoolean(KEY_LOCK_ENABLED, enabled).apply()
-              }
-
-              fun getThresholdPercent(context: Context): Int =
-                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .getInt(KEY_THRESHOLD, 72)
-
-              fun setThresholdPercent(context: Context, pct: Int) {
-                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .edit().putInt(KEY_THRESHOLD, pct.coerceIn(55, 92)).apply()
-              }
-
-              fun isEnrolled(context: Context): Boolean =
-                  !context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .getString(KEY_PRINT, null).isNullOrBlank()
-
-              fun saveEnrolledProfile(context: Context, vectors: List<FloatArray>) {
-                  if (vectors.isEmpty()) return
-                  val avg = FloatArray(BANDS)
-                  for (v in vectors) {
-                      for (i in 0 until BANDS) avg[i] += v[i] / vectors.size
-                  }
-                  val serialized = normalize(avg).joinToString(",")
-                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .edit().putString(KEY_PRINT, serialized).apply()
-              }
-
-              fun getEnrolledProfile(context: Context): FloatArray? {
-                  val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .getString(KEY_PRINT, null) ?: return null
-                  val parts = raw.split(",")
-                  if (parts.size != BANDS) return null
-                  return FloatArray(BANDS) { parts[it].toFloatOrNull() ?: 0f }
-              }
-
-              @SuppressLint("MissingPermission")
-              fun captureVoiceVector(durationMs: Int = 2200): FloatArray? {
-                  val totalSamples = (SAMPLE_RATE * durationMs) / 1000
-                  val minBuf = AudioRecord.getMinBufferSize(
-                      SAMPLE_RATE,
-                      AudioFormat.CHANNEL_IN_MONO,
-                      AudioFormat.ENCODING_PCM_16BIT
-                  )
-                  if (minBuf <= 0) return null
-
-                  val recorder = AudioRecord(
-                      MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                      SAMPLE_RATE,
-                      AudioFormat.CHANNEL_IN_MONO,
-                      AudioFormat.ENCODING_PCM_16BIT,
-                      maxOf(minBuf, totalSamples * 2)
-                  )
-                  if (recorder.state != AudioRecord.STATE_INITIALIZED) return null
-
-                  val pcm = ShortArray(totalSamples)
-                  return try {
-                      recorder.startRecording()
-                      var offset = 0
-                      while (offset < totalSamples) {
-                          val read = recorder.read(pcm, offset, minOf(1024, totalSamples - offset))
-                          if (read <= 0) break
-                          offset += read
-                      }
-                      recorder.stop()
-                      extractSpectralSignature(pcm, offset)
-                  } catch (_: Exception) {
-                      null
-                  } finally {
-                      recorder.release()
-                  }
-              }
-
-              fun getMatchScorePercent(context: Context, sampleVector: FloatArray?): Int {
-                  val enrolled = getEnrolledProfile(context) ?: return 100
-                  if (sampleVector == null) return 0
-                  return (cosineSimilarity(enrolled, sampleVector) * 100f).toInt().coerceIn(0, 100)
-              }
-
-              fun verifySpeaker(context: Context, sampleVector: FloatArray?): Pair<Boolean, Int> {
-                  if (!isVoiceLockEnabled(context)) return true to 100
-                  val score = getMatchScorePercent(context, sampleVector)
-                  val threshold = getThresholdPercent(context)
-                  return (score >= threshold) to score
-              }
-
-              private fun extractSpectralSignature(pcm: ShortArray, length: Int): FloatArray? {
-                  val frameSize = 512
-                  if (length < frameSize) return null
-                  val bands = FloatArray(BANDS)
-                  var activeFrames = 0
-                  var pos = 0
-
-                  while (pos + frameSize <= length) {
-                      var energy = 0.0
-                      for (i in 0 until frameSize) {
-                          val s = pcm[pos + i] / 32768.0
-                          energy += s * s
-                      }
-                      if (sqrt(energy / frameSize) > 0.008) {
-                          activeFrames++
-                          for (b in 0 until BANDS) {
-                              val freq = 120.0 * Math.pow(32.0, b.toDouble() / BANDS)
-                              var real = 0.0
-                              var imag = 0.0
-                              val step = 2.0 * PI * freq / SAMPLE_RATE
-                              for (n in 0 until frameSize) {
-                                  val window = 0.54 - 0.46 * cos(2.0 * PI * n / (frameSize - 1))
-                                  val sample = (pcm[pos + n] / 32768.0) * window
-                                  val angle = step * n
-                                  real += sample * cos(angle)
-                                  imag -= sample * sin(angle)
-                              }
-                              bands[b] += ln(1.0 + sqrt(real * real + imag * imag)).toFloat()
-                          }
-                      }
-                      pos += frameSize / 2
-                  }
-
-                  if (activeFrames < 2) return null
-                  for (b in 0 until BANDS) bands[b] /= activeFrames
-                  return normalize(bands)
-              }
-
-              private fun normalize(v: FloatArray): FloatArray {
-                  var sumSq = 0f
-                  for (x in v) sumSq += x * x
-                  val norm = sqrt(sumSq.toDouble()).toFloat().coerceAtLeast(1e-6f)
-                  return FloatArray(v.size) { v[it] / norm }
-              }
-
-              private fun cosineSimilarity(a: FloatArray, b: FloatArray): Float {
-                  var dot = 0f
-                  for (i in a.indices) dot += a[i] * b[i]
-                  return dot
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/VoxaAccessibilityService.kt
-          package com.gryxcell.voxa
-
-          import android.accessibilityservice.AccessibilityService
-          import android.accessibilityservice.GestureDescription
-          import android.content.Context
-          import android.graphics.Path
-          import android.media.AudioManager
-          import android.os.Handler
-          import android.os.Looper
-          import android.os.PowerManager
-          import android.view.KeyEvent
-          import android.view.accessibility.AccessibilityEvent
-          import android.view.accessibility.AccessibilityNodeInfo
-          import android.widget.Toast
-
-          class VoxaAccessibilityService : AccessibilityService() {
-
-              companion object {
-                  @Volatile
-                  var instance: VoxaAccessibilityService? = null
-              }
-
-              private val handler = Handler(Looper.getMainLooper())
-              private var lastVolDownTime = 0L
-
-              override fun onServiceConnected() {
-                  super.onServiceConnected()
-                  instance = this
-              }
-
-              override fun onDestroy() {
-                  super.onDestroy()
-                  instance = null
-              }
-
-              override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
-              override fun onInterrupt() {}
-
-              override fun onKeyEvent(event: KeyEvent?): Boolean {
-                  if (event?.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event.action == KeyEvent.ACTION_DOWN) {
-                      val now = System.currentTimeMillis()
-                      if (now - lastVolDownTime < 450L) {
-                          val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                          if (audioManager.mode == AudioManager.MODE_IN_CALL ||
-                              audioManager.mode == AudioManager.MODE_IN_COMMUNICATION
-                          ) {
-                              val newMute = !audioManager.isMicrophoneMute
-                              audioManager.isMicrophoneMute = newMute
-                              Toast.makeText(
-                                  this,
-                                  if (newMute) "Call Mic Muted" else "Call Mic Unmuted",
-                                  Toast.LENGTH_SHORT
-                              ).show()
-                              lastVolDownTime = 0L
-                              return true
-                          }
-                      }
-                      lastVolDownTime = now
-                  }
-                  return super.onKeyEvent(event)
-              }
-
-              fun lockScreen(): Boolean = performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
-              fun goHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
-              fun goBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
-
-              fun scrollNextReel() {
-                  val dm = resources.displayMetrics
-                  swipe(dm.widthPixels * 0.5f, dm.heightPixels * 0.78f, dm.widthPixels * 0.5f, dm.heightPixels * 0.22f, 260L)
-              }
-
-              fun scrollPreviousReel() {
-                  val dm = resources.displayMetrics
-                  swipe(dm.widthPixels * 0.5f, dm.heightPixels * 0.25f, dm.widthPixels * 0.5f, dm.heightPixels * 0.78f, 260L)
-              }
-
-              @Suppress("DEPRECATION")
-              fun unlockWithPattern(nodes: List<Int>, swipeUpFirst: Boolean = true) {
-                  if (nodes.size < 4) return
-                  val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-                  val wl = pm.newWakeLock(
-                      PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                      "heysiri:unlock"
-                  )
-                  wl.acquire(4000L)
-
-                  val dm = resources.displayMetrics
-                  if (swipeUpFirst) {
-                      swipe(dm.widthPixels * 0.5f, dm.heightPixels * 0.85f, dm.widthPixels * 0.5f, dm.heightPixels * 0.25f, 250L)
-                  }
-
-                  handler.postDelayed({
-                      drawPatternGesture(nodes)
-                  }, if (swipeUpFirst) 650L else 200L)
-              }
-
-              private fun drawPatternGesture(nodes: List<Int>) {
-                  val dm = resources.displayMetrics
-                  val gridWidth = dm.widthPixels * 0.62f
-                  val leftX = (dm.widthPixels - gridWidth) / 2f
-                  val topY = dm.heightPixels * 0.50f
-                  val step = gridWidth / 2f
-
-                  val path = Path()
-                  nodes.forEachIndexed { idx, node ->
-                      val col = node % 3
-                      val row = node / 3
-                      val x = leftX + col * step
-                      val y = topY + row * step
-                      if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                  }
-                  val stroke = GestureDescription.StrokeDescription(path, 0L, 750L)
-                  dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
-              }
-
-              private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) {
-                  val path = Path().apply {
-                      moveTo(x1, y1)
-                      lineTo(x2, y2)
-                  }
-                  val stroke = GestureDescription.StrokeDescription(path, 0L, durationMs)
-                  dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
-              }
-
-              fun clickNodeByText(targetText: String): Boolean {
-                  val root = rootInActiveWindow ?: return false
-                  val matches = root.findAccessibilityNodeInfosByText(targetText)
-                  for (node in matches) {
-                      if (clickSelfOrParent(node)) return true
-                  }
-                  return false
-              }
-
-              private fun clickSelfOrParent(node: AccessibilityNodeInfo?): Boolean {
-                  var current = node
-                  while (current != null) {
-                      if (current.isClickable) return current.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                      current = current.parent
-                  }
-                  return false
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/CommandExecutor.kt
-          package com.gryxcell.voxa
-
-          import android.Manifest
-          import android.annotation.SuppressLint
-          import android.content.Context
-          import android.content.Intent
-          import android.content.pm.PackageManager
-          import android.hardware.camera2.CameraManager
-          import android.net.Uri
-          import android.os.Build
-          import android.provider.ContactsContract
-          import android.provider.Settings
-          import android.telecom.TelecomManager
-          import androidx.core.content.ContextCompat
-
-          class CommandExecutor(private val context: Context) {
-
-              fun execute(rawCommand: String): String {
-                  val cmd = rawCommand.trim().lowercase()
-                  if (cmd.isEmpty()) return "I'm listening."
-
-                  return when {
-                      cmd.contains("flashlight") || cmd.contains("torch") -> {
-                          setFlashlight(!cmd.contains("off") && !cmd.contains("stop"))
-                      }
-
-                      cmd.contains("unlock") || cmd.contains("draw pattern") -> {
-                          val pattern = VoicePrintGate.getPattern(context)
-                          val svc = VoxaAccessibilityService.instance
-                          when {
-                              svc == null -> "Enable Hey Siri Accessibility first."
-                              pattern.size < 4 -> "Save your pattern inside the app first."
-                              else -> {
-                                  svc.unlockWithPattern(pattern, swipeUpFirst = cmd.contains("unlock"))
-                                  "Drawing pattern."
-                              }
-                          }
-                      }
-
-                      cmd.contains("lock phone") || cmd.contains("lock screen") || cmd == "lock" -> {
-                          val svc = VoxaAccessibilityService.instance
-                          if (svc != null && svc.lockScreen()) "Locking phone."
-                          else "Enable Hey Siri Accessibility first."
-                      }
-
-                      cmd.contains("scroll up") || cmd.contains("previous reel") || cmd.contains("go up") -> {
-                          val svc = VoxaAccessibilityService.instance
-                          if (svc != null) { svc.scrollPreviousReel(); "Scrolled up." }
-                          else "Enable Accessibility to scroll."
-                      }
-
-                      cmd.contains("scroll") || cmd.contains("next reel") || cmd.contains("swipe") -> {
-                          val svc = VoxaAccessibilityService.instance
-                          if (svc != null) { svc.scrollNextReel(); "Scrolled to next." }
-                          else "Enable Accessibility to scroll."
-                      }
-
-                      cmd == "go back" || cmd == "back" -> {
-                          VoxaAccessibilityService.instance?.goBack(); "Going back."
-                      }
-
-                      cmd == "go home" || cmd == "home screen" -> {
-                          VoxaAccessibilityService.instance?.goHome(); "Going home."
-                      }
-
-                      cmd.startsWith("tap ") || cmd.startsWith("click ") -> {
-                          val label = cmd.removePrefix("tap ").removePrefix("click ").trim()
-                          if (VoxaAccessibilityService.instance?.clickNodeByText(label) == true) "Tapped $label."
-                          else "Couldn't find $label on screen."
-                      }
-
-                      cmd.contains("answer") || cmd.contains("pick up") -> answerCall()
-
-                      cmd.contains("end call") || cmd.contains("cut call") ||
-                          cmd.contains("hang up") || cmd.contains("reject call") -> endCall()
-
-                      cmd.contains("hold call") || cmd.contains("put on hold") -> {
-                          if (VoxaAccessibilityService.instance?.clickNodeByText("Hold") == true) "Call put on hold."
-                          else "Open the call screen so I can tap Hold."
-                      }
-
-                      cmd.startsWith("call ") -> placeCall(cmd.removePrefix("call ").trim())
-
-                      cmd.contains("fingerprint") -> openFingerprintSettings()
-
-                      cmd.startsWith("open ") -> openAppByName(cmd.removePrefix("open ").trim())
-
-                      else -> "Command not recognized: $rawCommand"
-                  }
-              }
-
-              private fun setFlashlight(on: Boolean): String {
-                  return try {
-                      val cam = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-                      val id = cam.cameraIdList.firstOrNull() ?: return "No camera found."
-                      cam.setTorchMode(id, on)
-                      if (on) "Flashlight turned on." else "Flashlight turned off."
-                  } catch (e: Exception) {
-                      "Flashlight error: ${e.message}"
-                  }
-              }
-
-              private fun openAppByName(query: String): String {
-                  val pm = context.packageManager
-                  val mainIntent = Intent(Intent.ACTION_MAIN, null).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
-                  val match = pm.queryIntentActivities(mainIntent, 0).firstOrNull {
-                      it.loadLabel(pm).toString().lowercase().contains(query)
-                  } ?: return "Couldn't find an app named $query."
-
-                  val launch = pm.getLaunchIntentForPackage(match.activityInfo.packageName) ?: return "Cannot open $query."
-                  launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                  context.startActivity(launch)
-                  return "Opening ${match.loadLabel(pm)}."
-              }
-
-              @SuppressLint("MissingPermission")
-              private fun placeCall(target: String): String {
-                  if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE)
-                      != PackageManager.PERMISSION_GRANTED
-                  ) return "Grant Phone permission first."
-
-                  val digits = target.replace(Regex("[^0-9+]"), "")
-                  val number = if (digits.length >= 6) digits else findContactNumber(target)
-                      ?: return "Contact $target not found."
-
-                  val intent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$number")).apply {
-                      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                  }
-                  context.startActivity(intent)
-                  return "Calling $target."
-              }
-
-              private fun findContactNumber(nameQuery: String): String? {
-                  if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-                      != PackageManager.PERMISSION_GRANTED
-                  ) return null
-
-                  val cursor = context.contentResolver.query(
-                      ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                      arrayOf(
-                          ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                          ContactsContract.CommonDataKinds.Phone.NUMBER
-                      ),
-                      null, null, null
-                  ) ?: return null
-
-                  cursor.use {
-                      while (it.moveToNext()) {
-                          val name = it.getString(0)?.lowercase() ?: continue
-                          if (name.contains(nameQuery.lowercase())) return it.getString(1)
-                      }
-                  }
-                  return null
-              }
-
-              @SuppressLint("MissingPermission")
-              private fun answerCall(): String {
-                  if (ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS)
-                      != PackageManager.PERMISSION_GRANTED
-                  ) return "Grant Answer Calls permission first."
-
-                  val tm = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
-                  @Suppress("DEPRECATION")
-                  tm.acceptRingingCall()
-                  return "Answering call."
-              }
-
-              @SuppressLint("MissingPermission")
-              private fun endCall(): String {
-                  if (ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS)
-                      != PackageManager.PERMISSION_GRANTED
-                  ) return "Grant Answer Calls permission first."
-
-                  val tm = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
-                  return if (tm.endCall()) "Call ended." else "No active call to end."
-              }
-
-              private fun openFingerprintSettings(): String {
-                  val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                      Intent(Settings.ACTION_BIOMETRIC_ENROLL)
-                  } else {
-                      Intent(Settings.ACTION_SECURITY_SETTINGS)
-                  }.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-
-                  return try {
-                      context.startActivity(intent)
-                      "Opened fingerprint settings."
-                  } catch (_: Exception) {
-                      context.startActivity(
-                          Intent(Settings.ACTION_SECURITY_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-                      )
-                      "Opened security settings."
-                  }
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/VoxaService.kt
-          package com.gryxcell.voxa
-
-          import android.app.Notification
-          import android.app.NotificationChannel
-          import android.app.NotificationManager
-          import android.app.PendingIntent
-          import android.app.Service
-          import android.content.Context
-          import android.content.Intent
-          import android.content.pm.ServiceInfo
-          import android.os.Build
-          import android.os.Bundle
-          import android.os.Handler
-          import android.os.IBinder
-          import android.os.Looper
-          import android.speech.RecognitionListener
-          import android.speech.RecognizerIntent
-          import android.speech.SpeechRecognizer
-          import android.speech.tts.TextToSpeech
-          import androidx.core.app.NotificationCompat
-          import java.util.Locale
-
-          class VoxaService : Service(), TextToSpeech.OnInitListener {
-
-              companion object {
-                  const val CHANNEL_ID = "heysiri_listener_channel"
-                  const val NOTIF_ID = 101
-                  const val PREFS = "voxa_prefs"
-                  const val KEY_WAKE_WORD = "wake_word"
-
-                  @Volatile
-                  var isRunning = false
-
-                  @Volatile
-                  var lastStatus = "Listening for Hey Siri..."
-              }
-
-              private val mainHandler = Handler(Looper.getMainLooper())
-              private var speechRecognizer: SpeechRecognizer? = null
-              private lateinit var executor: CommandExecutor
-              private var tts: TextToSpeech? = null
-              private var awaitingFollowUp = false
-              private var isVerifyingVoice = false
-
-              override fun onCreate() {
-                  super.onCreate()
-                  isRunning = true
-                  executor = CommandExecutor(this)
-                  tts = TextToSpeech(this, this)
-                  createNotificationChannel()
-                  startForegroundCompat(buildNotification("Say 'Hey Siri' to open"))
-                  mainHandler.post { initAndListen() }
-              }
-
-              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
-
-              override fun onDestroy() {
-                  isRunning = false
-                  mainHandler.removeCallbacksAndMessages(null)
-                  speechRecognizer?.destroy()
-                  tts?.shutdown()
-                  super.onDestroy()
-              }
-
-              override fun onBind(intent: Intent?): IBinder? = null
-
-              override fun onInit(status: Int) {
-                  if (status == TextToSpeech.SUCCESS) tts?.language = Locale.US
-              }
-
-              private fun getWakeWord(): String =
-                  getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                      .getString(KEY_WAKE_WORD, "hey siri")
-                      ?.trim()?.lowercase()
-                      .takeUnless { it.isNullOrBlank() } ?: "hey siri"
-
-              private fun initAndListen() {
-                  if (!isRunning || isVerifyingVoice) return
-                  speechRecognizer?.destroy()
-                  speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
-                      setRecognitionListener(object : RecognitionListener {
-                          override fun onReadyForSpeech(params: Bundle?) {}
-                          override fun onBeginningOfSpeech() {}
-                          override fun onRmsChanged(rmsdB: Float) {}
-                          override fun onBufferReceived(buffer: ByteArray?) {}
-                          override fun onEndOfSpeech() {}
-                          override fun onPartialResults(partialResults: Bundle?) {}
-                          override fun onEvent(eventType: Int, params: Bundle?) {}
-                          override fun onError(error: Int) { scheduleRestart(600L) }
-
-                          override fun onResults(results: Bundle?) {
-                              val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                                  ?.firstOrNull()?.trim()?.lowercase().orEmpty()
-                              if (heard.isNotEmpty()) handleHeardPhrase(heard) else scheduleRestart(400L)
-                          }
-                      })
-                  }
-
-                  val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                      putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                      putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                      putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
-                      putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
-                      putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 4000L)
-                  }
-
-                  try {
-                      speechRecognizer?.startListening(intent)
-                  } catch (_: Exception) {
-                      scheduleRestart(1000L)
-                  }
-              }
-
-              private fun matchWakeWord(heard: String): Pair<Boolean, String> {
-                  val custom = getWakeWord()
-                  val candidates = mutableListOf(custom)
-                  if (custom.contains("siri")) {
-                      candidates.addAll(listOf("hey siri", "hi siri", "hey seri", "hey shiri", "hey theory", "siri"))
-                  } else {
-                      val short = custom.removePrefix("hey ").trim()
-                      if (short.length >= 3) candidates.add(short)
-                  }
-
-                  for (w in candidates.distinct()) {
-                      if (heard.contains(w)) {
-                          return true to heard.substringAfter(w).trim()
-                      }
-                  }
-                  return false to ""
-              }
-
-              private fun openAssistantWindow() {
-                  val intent = Intent(this, MainActivity::class.java).apply {
-                      addFlags(
-                          Intent.FLAG_ACTIVITY_NEW_TASK or
-                              Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                              Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                      )
-                  }
-                  try {
-                      startActivity(intent)
-                  } catch (_: Exception) {}
-              }
-
-              private fun handleHeardPhrase(heard: String) {
-                  lastStatus = "Heard: \"$heard\""
-
-                  if (awaitingFollowUp) {
-                      awaitingFollowUp = false
-                      runWithOptionalVoiceLock(heard)
-                      return
-                  }
-
-                  val (matched, afterWake) = matchWakeWord(heard)
-                  if (!matched) {
-                      scheduleRestart(300L)
-                      return
-                  }
-
-                  // Open the app immediately whenever "Hey Siri" is spoken
-                  openAssistantWindow()
-
-                  if (afterWake.isEmpty()) {
-                      awaitingFollowUp = true
-                      speakAndRestart("Yes, I'm listening.", 1300L)
-                  } else {
-                      runWithOptionalVoiceLock(afterWake)
-                  }
-              }
-
-              private fun runWithOptionalVoiceLock(command: String) {
-                  if (VoicePrintGate.isVoiceLockEnabled(this) && VoicePrintGate.isEnrolled(this)) {
-                      verifyThenExecute(command)
-                  } else {
-                      val reply = executor.execute(command)
-                      lastStatus = reply
-                      speakAndRestart(reply, 1600L)
-                  }
-              }
-
-              private fun verifyThenExecute(command: String) {
-                  isVerifyingVoice = true
-                  speechRecognizer?.destroy()
-                  speechRecognizer = null
-                  speak("Say yes.")
-
-                  Thread {
-                      Thread.sleep(650L)
-                      val (allowed, score) = VoicePrintGate.verifySpeaker(this, VoicePrintGate.captureVoiceVector(2000))
-                      mainHandler.post {
-                          isVerifyingVoice = false
-                          if (allowed) {
-                              val reply = executor.execute(command)
-                              lastStatus = "$reply (Voice match: $score%)"
-                              speakAndRestart(reply, 1600L)
-                          } else {
-                              lastStatus = "Rejected (Voice match: $score%)"
-                              speakAndRestart("Voice not matched, $score percent.", 1500L)
-                          }
-                      }
-                  }.start()
-              }
-
-              private fun speak(text: String) {
-                  tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "heysiri_tts")
-              }
-
-              private fun speakAndRestart(text: String, delayMs: Long) {
-                  speak(text)
-                  scheduleRestart(delayMs)
-              }
-
-              private fun scheduleRestart(delayMs: Long) {
-                  mainHandler.removeCallbacksAndMessages(null)
-                  mainHandler.postDelayed({ initAndListen() }, delayMs)
-              }
-
-              private fun createNotificationChannel() {
-                  val manager = getSystemService(NotificationManager::class.java)
-                  manager.createNotificationChannel(
-                      NotificationChannel(CHANNEL_ID, "Hey Siri Listener", NotificationManager.IMPORTANCE_LOW)
-                  )
-              }
-
-              private fun buildNotification(status: String): Notification {
-                  val openIntent = PendingIntent.getActivity(
-                      this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
-                  )
-                  return NotificationCompat.Builder(this, CHANNEL_ID)
-                      .setContentTitle("Hey Siri Active")
-                      .setContentText(status)
-                      .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                      .setContentIntent(openIntent)
-                      .setOngoing(true)
-                      .build()
-              }
-
-              private fun startForegroundCompat(notification: Notification) {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                      startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-                  } else {
-                      startForeground(NOTIF_ID, notification)
-                  }
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/gryxcell/voxa/MainActivity.kt
-          package com.gryxcell.voxa
-
-          import android.Manifest
-          import android.content.Context
-          import android.content.Intent
-          import android.graphics.Color
-          import android.graphics.Typeface
-          import android.net.Uri
-          import android.os.Build
-          import android.os.Bundle
-          import android.provider.Settings
-          import android.widget.*
-          import androidx.appcompat.app.AppCompatActivity
-          import androidx.core.app.ActivityCompat
-          import androidx.core.content.ContextCompat
-
-          class MainActivity : AppCompatActivity() {
-
-              private lateinit var statusText: TextView
-              private lateinit var wakeWordInput: EditText
-              private lateinit var enrollStatus: TextView
-              private lateinit var patternStatus: TextView
-              private lateinit var thresholdLabel: TextView
-              private val enrollmentSamples = mutableListOf<FloatArray>()
-              private var pendingPattern: List<Int> = emptyList()
-
-              override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate(savedInstanceState)
-
-                  val prefs = getSharedPreferences(VoxaService.PREFS, Context.MODE_PRIVATE)
-                  val root = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#0B1020")) }
-                  val layout = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(48, 64, 48, 80)
-                  }
-                  root.addView(layout)
-
-                  layout.addView(TextView(this).apply {
-                      text = "Hey Siri"
-                      textSize = 26f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.WHITE)
-                  })
-
-                  statusText = TextView(this).apply {
-                      text = if (VoxaService.isRunning) "Status: ${VoxaService.lastStatus}" else "Status: Stopped"
-                      textSize = 15f
-                      setTextColor(Color.parseColor("#7DD3FC"))
-                      setPadding(0, 12, 0, 24)
-                  }
-                  layout.addView(statusText)
-
-                  layout.addView(label("Wake Word (default: hey siri):"))
-                  wakeWordInput = EditText(this).apply {
-                      setText(prefs.getString(VoxaService.KEY_WAKE_WORD, "hey siri"))
-                      setTextColor(Color.WHITE)
-                      setHintTextColor(Color.GRAY)
-                  }
-                  layout.addView(wakeWordInput)
-
-                  layout.addView(actionButton("Save Wake Word") {
-                      val word = wakeWordInput.text.toString().trim().lowercase()
-                      if (word.isNotEmpty()) {
-                          prefs.edit().putString(VoxaService.KEY_WAKE_WORD, word).apply()
-                          toast("Wake word saved: $word")
-                      }
-                  })
-
-                  layout.addView(actionButton("1. Grant All Permissions") { requestAllPermissions() })
-
-                  layout.addView(actionButton("2. Allow Open From Background (Overlay)") {
-                      val intent = Intent(
-                          Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                          Uri.parse("package:$packageName")
-                      )
-                      startActivity(intent)
-                  })
-
-                  layout.addView(actionButton("3. Enable Accessibility (Lock, Reels, Hold, Pattern)") {
-                      startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                  })
-
-                  enrollStatus = TextView(this).apply {
-                      text = if (VoicePrintGate.isEnrolled(this@MainActivity)) {
-                          "Voiceprint: Enrolled"
-                      } else {
-                          "Voiceprint: Not enrolled yet (0/3 samples)"
-                      }
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      setPadding(0, 24, 0, 8)
-                  }
-                  layout.addView(enrollStatus)
-
-                  layout.addView(actionButton("4. Record Voice Sample (Tap 3x & Say 'Yes')") {
-                      if (VoxaService.isRunning) {
-                          toast("Stop Assistant first before enrolling.")
-                          return@actionButton
-                      }
-                      enrollStatus.text = "Recording sample ${enrollmentSamples.size + 1}/3... Speak now!"
-                      Thread {
-                          val vec = VoicePrintGate.captureVoiceVector(2000)
-                          runOnUiThread {
-                              if (vec != null) {
-                                  enrollmentSamples.add(vec)
-                                  if (enrollmentSamples.size >= 3) {
-                                      VoicePrintGate.saveEnrolledProfile(this, enrollmentSamples)
-                                      enrollmentSamples.clear()
-                                      enrollStatus.text = "Voiceprint: Enrolled (Ready!)"
-                                      toast("Voiceprint saved!")
-                                  } else {
-                                      enrollStatus.text = "Captured ${enrollmentSamples.size}/3 samples. Tap again."
-                                  }
-                              } else {
-                                  enrollStatus.text = "Too quiet or mic denied. Try again."
-                              }
-                          }
-                      }.start()
-                  })
-
-                  layout.addView(actionButton("Test My Voice Match %") {
-                      if (VoxaService.isRunning) {
-                          toast("Stop Assistant first to test voice match.")
-                          return@actionButton
-                      }
-                      enrollStatus.text = "Testing... Speak now!"
-                      Thread {
-                          val score = VoicePrintGate.getMatchScorePercent(this, VoicePrintGate.captureVoiceVector(2000))
-                          val req = VoicePrintGate.getThresholdPercent(this)
-                          runOnUiThread {
-                              enrollStatus.text = "Test Score: $score% (Required: $req%)"
-                          }
-                      }.start()
-                  })
-
-                  val currentPct = VoicePrintGate.getThresholdPercent(this)
-                  thresholdLabel = label("Voice Match Sensitivity: $currentPct% (Lower = fewer rejections)")
-                  layout.addView(thresholdLabel)
-
-                  layout.addView(SeekBar(this).apply {
-                      max = 35 // 55% to 90%
-                      progress = (currentPct - 55).coerceIn(0, 35)
-                      setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                          override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                              val pct = 55 + p
-                              VoicePrintGate.setThresholdPercent(this@MainActivity, pct)
-                              thresholdLabel.text = "Voice Match Sensitivity: $pct% (Lower = fewer rejections)"
-                          }
-                          override fun onStartTrackingTouch(sb: SeekBar?) {}
-                          override fun onStopTrackingTouch(sb: SeekBar?) {}
-                      })
-                  })
-
-                  layout.addView(Switch(this).apply {
-                      text = "Only My Voice (Voice Lock)"
-                      setTextColor(Color.WHITE)
-                      isChecked = VoicePrintGate.isVoiceLockEnabled(this@MainActivity)
-                      setPadding(0, 16, 0, 20)
-                      setOnCheckedChangeListener { _, checked ->
-                          VoicePrintGate.setVoiceLockEnabled(this@MainActivity, checked)
-                      }
-                  })
-
-                  patternStatus = TextView(this).apply {
-                      val saved = VoicePrintGate.getPattern(this@MainActivity)
-                      text = if (saved.size >= 4) "Saved Pattern: ${saved.size} dots stored"
-                             else "Saved Pattern: None (Draw 4+ dots below)"
-                      setTextColor(Color.parseColor("#CBD5E1"))
-                      setPadding(0, 16, 0, 12)
-                  }
-                  layout.addView(patternStatus)
-
-                  val patternView = PatternLockView(this).apply {
-                      onPatternFinished = { nodes ->
-                          pendingPattern = nodes
-                          patternStatus.text = "Pattern drawn (${nodes.size} dots) — Tap Save Pattern"
-                      }
-                  }
-                  layout.addView(patternView)
-
-                  layout.addView(actionButton("Save Drawn Pattern") {
-                      if (pendingPattern.size >= 4) {
-                          VoicePrintGate.savePattern(this, pendingPattern)
-                          patternStatus.text = "Saved Pattern: ${pendingPattern.size} dots stored"
-                          toast("Pattern saved!")
-                      } else {
-                          toast("Draw at least 4 dots first.")
-                      }
-                  })
-
-                  layout.addView(actionButton("Clear Pattern") {
-                      pendingPattern = emptyList()
-                      patternView.clearPattern()
-                      VoicePrintGate.savePattern(this, emptyList())
-                      patternStatus.text = "Saved Pattern: Cleared"
-                  })
-
-                  layout.addView(actionButton("Start Hey Siri", "#2563EB") {
-                      ContextCompat.startForegroundService(this, Intent(this, VoxaService::class.java))
-                      statusText.text = "Status: Listening (${wakeWordInput.text})"
-                  })
-
-                  layout.addView(actionButton("Stop Hey Siri", "#DC2626") {
-                      stopService(Intent(this, VoxaService::class.java))
-                      statusText.text = "Status: Stopped"
-                  })
-
-                  setContentView(root)
-              }
-
-              override fun onResume() {
-                  super.onResume()
-                  if (VoxaService.isRunning) {
-                      statusText.text = "Status: ${VoxaService.lastStatus}"
-                  }
-              }
-
-              override fun onNewIntent(intent: Intent) {
-                  super.onNewIntent(intent)
-                  statusText.text = "Status: ${VoxaService.lastStatus}"
-              }
-
-              private fun requestAllPermissions() {
-                  val perms = mutableListOf(
-                      Manifest.permission.RECORD_AUDIO,
-                      Manifest.permission.CAMERA,
-                      Manifest.permission.CALL_PHONE,
-                      Manifest.permission.READ_CONTACTS,
-                      Manifest.permission.ANSWER_PHONE_CALLS,
-                      Manifest.permission.READ_PHONE_STATE
-                  )
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                      perms.add(Manifest.permission.POST_NOTIFICATIONS)
-                  }
-                  ActivityCompat.requestPermissions(this, perms.toTypedArray(), 200)
-              }
-
-              private fun label(text: String) = TextView(this).apply {
-                  this.text = text
-                  setTextColor(Color.parseColor("#94A3B8"))
-                  setPadding(0, 16, 0, 4)
-              }
-
-              private fun actionButton(text: String, bgHex: String = "#1E293B", onClick: () -> Unit) =
-                  Button(this).apply {
-                      this.text = text
-                      setTextColor(Color.WHITE)
-                      setBackgroundColor(Color.parseColor(bgHex))
-                      layoutParams = LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT,
-                          LinearLayout.LayoutParams.WRAP_CONTENT
-                      ).apply { setMargins(0, 14, 0, 0) }
-                      setOnClickListener { onClick() }
-                  }
-
-              private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-          }
-          EOF
+          base64 -d << 'B64EOF' | tar -xJ
+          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
+          B64EOF
+          ls -la
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -1315,13 +226,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Gradle
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+
+      - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
